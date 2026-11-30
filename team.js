@@ -9,7 +9,7 @@ const fingerprint=p=>JSON.stringify(p.tasks);
 const dirty=()=>active&&fingerprint(payload())!==baseline;
 const draftKey=()=>KEY+'-team-draft-'+user.id;
 function getDraft(){try{return JSON.parse(localStorage.getItem(draftKey())||'null')}catch{return null}}
-function storeDraft(){try{if(dirty())localStorage.setItem(draftKey(),JSON.stringify({revision:rev,plan:payload()}));else localStorage.removeItem(draftKey())}catch{notice='Lokaler Entwurf konnte nicht gespeichert werden. Bitte JSON exportieren.'}}
+function storeDraft(){try{if(dirty())localStorage.setItem(draftKey(),JSON.stringify({revision:rev,conflict,plan:payload()}));else localStorage.removeItem(draftKey())}catch{notice='Lokaler Entwurf konnte nicht gespeichert werden. Bitte JSON exportieren.'}}
 function show(msg){if(msg!==undefined)notice=msg; $('team-message').textContent=notice;
 $('team-form').classList.toggle('hidden',!connected||!!user);
 $('team-account').classList.toggle('hidden',!user);
@@ -45,8 +45,8 @@ async function pull(force=false){
   if(!confirm('Lokale Team-Änderungen als JSON sichern und den Serverstand übernehmen?'))return;
   download('Team-Entwurf.json',JSON.stringify(state,null,2),'application/json');
  }
- busy=true;show('Teamstand wird geladen …');
- try{const row=await readRow();if(force||Number(row.revision)!==rev)setRemote(row);show('Teamstand aktuell.')}
+ const before=fingerprint(payload());busy=true;show('Teamstand wird geladen …');
+ try{const row=await readRow();if(fingerprint(payload())!==before){show('Während des Abrufs wurde der Plan bearbeitet. Bitte erneut laden.');return}if(force||Number(row.revision)!==rev)setRemote(row);show('Teamstand aktuell.')}
  catch(e){show('Abruf fehlgeschlagen: '+e.message)}
  finally{busy=false;show()}
 }
@@ -69,7 +69,7 @@ async function join(session){
    active=true;rev=Number(row.revision);baseline=fingerprint(remote);
    if(draft?.plan){
     const recovered=validate(draft.plan);
-    if(fingerprint(recovered)!==baseline){state=recovered;conflict=Number(draft.revision)!==rev;storeDraft();render();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
+    if(fingerprint(recovered)!==baseline){state=recovered;conflict=!!draft.conflict||Number(draft.revision)!==rev;storeDraft();render();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
    }
    setRemote(row);
   }
