@@ -6,7 +6,7 @@ const nfmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('de-AT',{minimumFraction
 const bounded=(x,a,b)=>Math.max(a,Math.min(b,x));
 const fields={
  L:['Gelenkachsabstand L','mm',1,2000,1],plate:['Plattenlänge','mm',1,2000,1],width:['Plattenbreite','mm',1,2000,1],arm:['Scherenarmlänge','mm',1,2000,1],
- lo:['Untere Gelenkhöhe h₁','mm',0.1,1999,.1],hi:['Obere Gelenkhöhe h₂','mm',0.1,1999,.1],payload:['Nutzlast','kg',0,100,.1],moving:['Wirksame bewegte Eigenmasse (Annahme)','kg',0,100,.1],eta:['Wirkungsgrad (Annahme)','%',1,100,1],reserve:['Kraftreserve (Faktor, Annahme)','',1,10,.1],stroke:['Zylinderhub','mm',.1,2000,.1],rated:['Motor-Kraftangabe (vorläufig)','N',.1,100000,.1],v:['Zylindergeschwindigkeit (vorläufig)','mm/s',.01,1000,.1],ax:['Festes Motorgelenk A: x','mm',-2000,2000,.1],ay:['Festes Motorgelenk A: y','mm',-2000,2000,.1],q:['Anlenkposition am Arm (0–1)','',0,1,.01],retracted:['Gemessene eingefahrene Einbaulänge','mm',0.1,5000,.1],extended:['Gemessene ausgefahrene Einbaulänge','mm',0.1,5000,.1],offset:['Gesamthöhen-Zuschlag (Platten / Lager)','mm',0,500,.1]};
+ lo:['Untere Gelenkhöhe h₁','mm',0.1,1999,.1],hi:['Obere Gelenkhöhe h₂','mm',0.1,1999,.1],payload:['Nutzlast','kg',0,100,.1],moving:['Wirksame bewegte Eigenmasse (Annahme)','kg',0,100,.1],eta:['Wirkungsgrad (Annahme)','%',1,100,1],reserve:['Kraftreserve (Faktor, Annahme)','',1,10,.1],stroke:['Zylinderhub','mm',.1,2000,.1],rated:['Motor-Kraftangabe (vorläufig)','N',.1,100000,.1],v:['Zylindergeschwindigkeit (vorläufig)','mm/s',.01,1000,.01],ax:['Festes Motorgelenk A: x','mm',-2000,2000,.1],ay:['Festes Motorgelenk A: y','mm',-2000,2000,.1],q:['Anlenkposition am Arm (0–1)','',0,1,.01],retracted:['Gemessene eingefahrene Einbaulänge','mm',0.1,5000,.1],extended:['Gemessene ausgefahrene Einbaulänge','mm',0.1,5000,.1],offset:['Gesamthöhen-Zuschlag (Platten / Lager)','mm',0,500,.1]};
 const models={slider:'Unterer beweglicher Lagerpunkt',rising:'Aufsteigender Arm (links unten → rechts oben)',falling:'Absteigender Arm (rechts unten → links oben)'};
 const optional=new Set(['retracted','extended','offset']);
 const checks=[
@@ -57,9 +57,7 @@ function point(p,h){
  return {h,x,angle:Math.asin(h/p.L)*180/Math.PI,bx,by,len,derivative,ideal:ratio>1e-9?load/ratio:Infinity,force:ratio>1e-9?load/ratio*p.reserve/(p.eta/100):Infinity,speed:ratio>1e-9?p.v/ratio:Infinity};
 }
 function analyze(p){
- if(!Object.values(fields).every(Boolean))throw Error('Interner Eingabefehler');
  if(!(p.lo>0&&p.hi>p.lo&&p.hi<p.L))return {error:'Gelenkhöhen müssen 0 < h₁ < h₂ < L erfüllen. Exakte Totlage ist nicht zulässig.'};
- if(p.arm<p.L)return {error:'Armlänge muss mindestens dem Gelenkachsabstand entsprechen.'};
  if(p.retracted!==null&&p.extended!==null&&p.extended<=p.retracted)return {error:'Ausgefahrene Einbaulänge muss größer als eingefahrene sein.'};
  const pts=Array.from({length:1001},(_,i)=>point(p,p.lo+(p.hi-p.lo)*i/1000));
  const first=pts[0],last=pts.at(-1),minLen=Math.min(...pts.map(r=>r.len)),maxLen=Math.max(...pts.map(r=>r.len));
@@ -88,7 +86,7 @@ function plot(id,points,xlabel,ylabel,limit){
 }
 function geometry(a){
  const p=a.p,h=p.lo+a.hub*pos,r=point(p,h),offset=p.offset??0;
- const extra=(p.arm-p.L)/2;const maxY=Math.max(p.hi,p.ay,0)+Math.max(14,offset),minY=Math.min(p.ay,0)-18;
+ const extra=Math.max(0,(p.arm-p.L)/2);const maxY=Math.max(p.hi,p.ay,0)+Math.max(14,offset),minY=Math.min(p.ay,0)-18;
  const minX=Math.min(-15,p.ax,-extra),maxX=Math.max(p.plate,a.first.x,p.ax)+Math.max(15,extra);
  const W=720,H=360,scale=Math.min((W-100)/(maxX-minX),(H-80)/(maxY-minY)),cx=(W-(maxX-minX)*scale)/2,cy=(H-(maxY-minY)*scale)/2;
  const X=x=>cx+(x-minX)*scale,Y=y=>H-cy-(y-minY)*scale;
@@ -108,7 +106,7 @@ function geometry(a){
  byId('geo-plot').innerHTML=s;byId('geo-percent').textContent=nfmt(pos*100,1)+' % des vertikalen Hubs';
  metrics('geo-metrics',[['Gelenkhöhe',nfmt(h)+' mm'],['Scherenwinkel',nfmt(r.angle)+'°'],['Horizontaler Gelenkabstand',nfmt(r.x)+' mm'],['Motor-Einbaulänge A–B',nfmt(r.len)+' mm'],['Gesamthöhe',p.offset===null?'Offset offen':nfmt(h+offset)+' mm'],['Verfügbare Plattenbreite',nfmt(p.width)+' mm','nur Planmaß']]);
  rows('geo-rows',[['Gelenkhöhe',...([a.first,r,a.last].map(v=>nfmt(v.h)+' mm'))],['Winkel',...([a.first,r,a.last].map(v=>nfmt(v.angle)+'°'))],['Horizontalabstand',...([a.first,r,a.last].map(v=>nfmt(v.x)+' mm'))],['Zylinderlänge',...([a.first,r,a.last].map(v=>nfmt(v.len)+' mm'))],['Gesamthöhe',...([a.first,r,a.last].map(v=>p.offset===null?'offen':nfmt(v.h+offset)+' mm'))]]);
- notices('geo-status',[[a.first.x>p.plate?'bad':'neutral',a.first.x>p.plate?'Gelenkabstand in unterer Stellung überschreitet die Plattenlänge.':'Gelenkabstand passt rechnerisch in die Plattenlänge; Überstände, Führungen und Kollisionen nicht nachgewiesen.'],['neutral','Vertikaler Hub '+nfmt(a.hub)+' mm; horizontaler Gelenkweg '+nfmt(a.span)+' mm. Zylinderweg hängt von A und B ab.']]);
+ notices('geo-status',[[p.arm<p.L?'bad':'neutral',p.arm<p.L?'Armlänge ist kleiner als der Gelenkachsabstand; die Zeichnung verwendet nur die Gelenkachsen.':'Armlänge und Achsabstand geometrisch plausibel; Bohrungsrandabstände prüfen.'],[a.first.x>p.plate?'bad':'neutral',a.first.x>p.plate?'Gelenkabstand in unterer Stellung überschreitet die Plattenlänge.':'Gelenkabstand passt rechnerisch in die Plattenlänge; Überstände, Führungen und Kollisionen nicht nachgewiesen.'],['neutral','Vertikaler Hub '+nfmt(a.hub)+' mm; horizontaler Gelenkweg '+nfmt(a.span)+' mm. Zylinderweg hängt von A und B ab.']]);
 }
 function renderAll(inputError){
  const a=inputError?{error:inputError}:analyze(data.params);
