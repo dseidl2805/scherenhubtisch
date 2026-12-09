@@ -83,7 +83,7 @@ function bomTotals(items){return items.reduce((a,t)=>{if(t.cents===null)a.unknow
 function euro(cents){return (cents/100).toLocaleString('de-AT',{style:'currency',currency:'EUR'})}
 // Bei Änderungen der Standard-Stückliste oder Aufgaben PROJECT_DATA_REVISION erhöhen.
  // Vorlagen-IDs stabil halten; neue Aufgaben/Materialien bekommen neue IDs.
-const PROJECT_DATA_REVISION=136;
+const PROJECT_DATA_REVISION=137;
 function defaultTasks(){return base.map(([n,s,e,c],i)=>({id:i+1,templateId:i+1,n,s,e,c,status:i===5?'doing':'open',owner:''}))}
 function currentProjectDefaults(){return {revision:PROJECT_DATA_REVISION,materials:defaultMaterials(),tasks:defaultTasks()}}
 const initial=()=>({version:1,scheduleRevision:2,projectDefaults:currentProjectDefaults(),materials:defaultMaterials(),nextId:14,selected:3,tasks:defaultTasks()});
@@ -140,18 +140,21 @@ function migrateProjectDefaults(plan){
  if(old&&old.revision>=PROJECT_DATA_REVISION)return false;
  const defaults=currentProjectDefaults();
  const draft=JSON.parse(JSON.stringify(plan));
+ // The private supply replaces only the unpurchased commercial alternative.
+ for(const item of [...draft.materials])if(/b0dzx8qs7j|a\.bigwhale/i.test(item.n+' '+item.url)){if(bought(item)){delete item.templateId;}else draft.materials=draft.materials.filter(x=>x.id!==item.id);}
  if(!old)legacyProjectDefaults(draft,defaults);
  else{
   draft.materials=validateMaterials(mergeProjectRows(draft.materials,old.materials,defaults.materials,['n','category','qty','cents','status','url','note'],true));
   draft.tasks=validateTasks(mergeProjectRows(draft.tasks,old.tasks,defaults.tasks,['n','s','e','c'],false));
  }
- if(!old||old.revision<136){
+ if(!old||old.revision<137){
  const privatePSU=defaults.materials.find(t=>t.templateId===6),socket=defaults.materials.find(t=>t.templateId===17);
  const oldPSU=draft.materials.filter(t=>/b0dzx8qs7j|a\.bigwhale/i.test(t.n+' '+t.url));
  for(const item of oldPSU){if(bought(item)){delete item.templateId;}else draft.materials=draft.materials.filter(x=>x.id!==item.id);}
  let ps=draft.materials.find(t=>t.n===privatePSU.n);
- if(!ps){ps={...privatePSU,id:Math.max(0,...draft.materials.map(x=>x.id))+1};draft.materials.push(ps)}else ps.templateId=6;
- const dc=draft.materials.find(t=>t.templateId===17||/dc-versorgungskabel mit passender buchse|goobay 11639/i.test(t.n));
+ if(!ps){ps={...privatePSU,id:Math.max(0,...draft.materials.map(x=>x.id))+1};draft.materials.push(ps)}else{ps.templateId=6;ps.cents=0;}
+ const dc=draft.materials.find(t=>t.templateId===17||/goobay 11639/i.test(t.n))||draft.materials.find(t=>!bought(t)&&/dc-versorgungskabel mit passender buchse/i.test(t.n));
+ if(dc)draft.materials=draft.materials.filter(t=>t===dc||bought(t)||!/dc-versorgungskabel mit passender buchse/i.test(t.n));
  if(dc&&!bought(dc)){const price=dc.cents;Object.assign(dc,{...socket,id:dc.id,cents:price??socket.cents});}else if(!dc)draft.materials.push({...socket,id:Math.max(0,...draft.materials.map(x=>x.id))+1});
  draft.materials=validateMaterials(draft.materials);
  }
@@ -223,7 +226,7 @@ function closeBom(){bomEditId=null;$('bom-editor').classList.add('hidden')}
 $('bom-add').onclick=()=>openBom();$('bom-cancel').onclick=closeBom;
 function controlKey(url){try{const u=new URL(url);return u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'')}catch{return ''}}
 function oldControls(t){return /a20b-v4e02r|pk-opfb0500-no|pk-opfb0600-no|skl-12-bd2|0562577|18450-weisser|18452-schwarzer/i.test(t.n+' '+t.url)}
-function sameNew(t,p,i){return (p.url&&controlKey(t.url)===controlKey(p.url))||t.n===p.n||(i===1&&t.n==='AUF-Taster – weiß mit Pfeil')||(i===2&&t.n==='AB-Taster – schwarz mit Pfeil')||(i===0&&/b088yrmlms|hb2-bs142/i.test(t.n+' '+t.url))||(i===3&&/b0dzx8qs7j/i.test(t.n+' '+t.url))}
+function sameNew(t,p,i){return (p.url&&controlKey(t.url)===controlKey(p.url))||t.n===p.n||(i===1&&t.n==='AUF-Taster – weiß mit Pfeil')||(i===2&&t.n==='AB-Taster – schwarz mit Pfeil')||(i===0&&/b088yrmlms|hb2-bs142/i.test(t.n+' '+t.url))||(i===14&&!bought(t)&&/dc-versorgungskabel mit passender buchse/i.test(t.n))}
 function isCurrentMotor(t){return /b0gfd2hw64/i.test(t.url)||(/jvnvlki/i.test(t.n)&&/50\s*mm/i.test(t.n))}
 function isInsertSet(t){return /b0dx73wzyd/i.test(t.url)||/preciva.*gewindeeinsatz/i.test(t.n)}
 $('bom-form').onsubmit=e=>{e.preventDefault();try{const current=bomEditId===null?null:state.materials.find(t=>t.id===bomEditId);if(bomEditId!==null&&!current)throw Error('Position wurde inzwischen gelöscht.');if(!current&&state.materials.length>=500)throw Error('Maximal 500 Positionen.');const url=$('bom-url').value.trim();if(url&&!safeBomUrl(url))throw Error('Nur gültige HTTP-/HTTPS-Links verwenden.');const price=$('bom-price').value;const item={...(current?.templateId?{templateId:current.templateId}:{}),id:current?.id||Math.max(0,...state.materials.map(t=>t.id))+1,n:$('bom-name').value.trim(),category:$('bom-category').value,qty:Number($('bom-qty').value),cents:price===''?null:Math.round(Number(price)*100),status:$('bom-status').value,url,note:$('bom-note').value.trim()};state.materials=validateMaterials(current?state.materials.map(t=>t.id===current.id?item:t):[...state.materials,item]);closeBom();save();renderBom();toast('Materialposition gespeichert.')}catch(err){toast(err.message)}};
@@ -237,4 +240,4 @@ function workHours(m){return Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')}
 function renderWorktime(){const mode=$('work-dec7').value;const rows=[['25.11.–04.12. (Ist)',760,760],['07.–11.12.',200+(mode==='a'?200:0),200+(mode==='b'?200:0)],['14.–18.12.',400,400],['21.–23.12.',400,400],['24.12.–06.01. Ferien',0,0],['07.–08.01.',0,0],['11.–15.01.',400,400],['18.–22.01.',400,400],['25.–29.01.',400,400],['01.–05.02.',400,400]];const a=rows.reduce((s,r)=>s+r[1],0),b=rows.reduce((s,r)=>s+r[2],0),team=2*a+b;const money=m=>euro(Math.round(m*1472/60));const stats=[['Prognose Gruppe A je Person',workHours(a)],['Prognose Gruppe B je Person',workHours(b)],['Team gesamt',workHours(team)],['Bruttolohnkosten gesamt',money(team)],['Davon bisher',money(2280)],['Noch geplant',money(team-2280)]];$('work-stats').replaceChildren(...stats.map(([n,v])=>{const d=el('div','stat');d.append(el('span','small muted',n),el('strong','',v));return d}));$('work-rows').replaceChildren(...[...rows,['Gesamt',a,b]].map(([n,x,y])=>{const tr=el('tr');for(const v of [n,x,y,2*x+y])tr.append(el('td','',String(v)));return tr}))}
 $('work-dec7').onchange=renderWorktime;renderWorktime();
 let calendarLastDay=projectDay();function refreshCalendarDate(){const day=projectDay();if(day!==calendarLastDay){calendarLastDay=day;renderGantt();renderHome(day)}}setInterval(refreshCalendarDate,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendarDate()});
-</script><script src="pflichtenheft-v15.js?v=136"></script><script src="original-templates-v2.js"></script><script src="project-documents-current.js?v=136"></script><script src="engineering-tools-v1.js?v=135"></script><script src="team-config.js"></script><script src="team-v117.js?v=136"></script></body></html>
+</script><script src="pflichtenheft-v15.js?v=136"></script><script src="original-templates-v2.js"></script><script src="project-documents-current.js?v=137"></script><script src="engineering-tools-v1.js?v=135"></script><script src="team-config.js"></script><script src="team-v117.js?v=136"></script></body></html>
