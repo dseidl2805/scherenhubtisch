@@ -4,8 +4,9 @@ const cfg=window.TEAM_CONFIG||{};
 const localSave=save, localUpdate=updateStorage;
 let client=null,user=null,active=false,busy=false,conflict=false,rev=null,baseline='',localState=null,timer=null,notice='',connected=false;
 const copy=o=>JSON.parse(JSON.stringify(o));
-const payload=()=>({version:1,scheduleRevision:state.scheduleRevision===2?2:1,tasks:copy(state.tasks),materials:copy(state.materials)});
-const fingerprint=p=>JSON.stringify([p.scheduleRevision===2?2:1,p.tasks,p.materials]);
+const payload=()=>({version:1,scheduleRevision:state.scheduleRevision===2?2:1,tasks:copy(state.tasks),materials:copy(state.materials),...(state.projectDefaults?{projectDefaults:copy(state.projectDefaults)}:{})});
+const fingerprint=p=>JSON.stringify([p.scheduleRevision===2?2:1,p.tasks,p.materials,p.projectDefaults||null]);
+const migrate=plan=>typeof migrateProjectDefaults==='function'?migrateProjectDefaults(plan):(migrateSchedule(plan)|migrateActuator(plan));
 const dirty=()=>active&&fingerprint(payload())!==baseline;
 const draftKey=()=>KEY+'-team-draft-'+user.id;
 function getDraft(){try{return JSON.parse(localStorage.getItem(draftKey())||'null')}catch{return null}}
@@ -24,10 +25,11 @@ localUpdate();if(active)$('save-status').textContent=conflict?'Team: Konflikt':d
 }
 updateStorage=()=>show();
 save=()=>{if(!active){localSave();return}storeDraft();show();clearTimeout(timer);if(!conflict&&dirty())timer=setTimeout(push,650)};
-function setRemote(row){const sel=state.selected;closeBom();state=validate({...row.payload,selected:sel});rev=Number(row.revision);baseline=fingerprint(payload());conflict=false;const migratedSchedule=migrateSchedule(state);const migratedActuator=migrateActuator(state);const migrated=migratedSchedule||migratedActuator;storeDraft();render();if(migrated)save()}
+function setRemote(row){const sel=state.selected;closeBom();state=validate({...row.payload,selected:sel});rev=Number(row.revision);baseline=fingerprint(payload());conflict=false;const migrated=migrate(state);storeDraft();render();if(migrated)save()}
 async function readRow(){const {data,error}=await client.from('team_plan').select('id,payload,revision,updated_at').eq('id',1).maybeSingle();if(error)throw error;if(!data)throw Error('Kein Teamzugriff. Bitte Benutzer in team_members freischalten.');return data}
 async function push(){
  if(!active||busy||conflict||!dirty())return;
+ if(typeof PROJECT_DATA_REVISION!=='undefined'&&state.projectDefaults?.revision>PROJECT_DATA_REVISION){show('Neuere Projektversion verfügbar. Bitte Seite neu laden, bevor du Änderungen synchronisierst.');return}
  busy=true;show('Teamstand wird gespeichert …');
  try{
   const snapshot=payload(), expected=rev;
@@ -59,7 +61,7 @@ async function join(session){
   if(!Array.isArray(row.payload?.tasks)){
    const useLocal=confirm('Der Teamplan ist noch leer. Soll der aktuelle lokale Zeitplan übernommen werden? Abbrechen verwendet die Standardvorlage.');
    const start=useLocal?localState:initial();
-   const plan={version:1,scheduleRevision:start.scheduleRevision===2?2:1,tasks:start.tasks,materials:start.materials};
+   const plan={version:1,scheduleRevision:start.scheduleRevision===2?2:1,tasks:start.tasks,materials:start.materials,...(start.projectDefaults?{projectDefaults:start.projectDefaults}:{})};
    const {data,error}=await client.from('team_plan').update({payload:plan}).eq('id',1).eq('revision',row.revision).select('id,payload,revision').maybeSingle();
    if(error)throw error;
    if(!data)throw Error('Ein anderes Mitglied hat den Teamplan bereits angelegt. Bitte erneut anmelden.');
@@ -69,7 +71,7 @@ async function join(session){
    active=true;rev=Number(row.revision);baseline=fingerprint(remote);
    if(draft?.plan){
     const recovered=validate(draft.plan);
-    if(fingerprint(recovered)!==baseline){state=recovered;conflict=!!draft.conflict||Number(draft.revision)!==rev;if(!conflict){migrateSchedule(state);migrateActuator(state)}storeDraft();render();if(!conflict)save();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
+    if(fingerprint(recovered)!==baseline){state=recovered;conflict=!!draft.conflict||Number(draft.revision)!==rev;if(!conflict){migrate(state)}storeDraft();render();if(!conflict)save();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
    }
    setRemote(row);
   }
