@@ -77,7 +77,7 @@ function install(){
  <div class="panel calc-section"><h3>3 · Elektrische Auslegung</h3><div class="scroll"><table class="bom-table calc-table"><tbody>
  <tr><td>Erster Motorversuch 09.12.</td><td>Max. angezeigte 0,2 A beim Ausfahren gegen manuellen Gegendruck; kein Last- oder Blockierstromnachweis.</td></tr>
  <tr><td>Eine Relaisspule zusätzlich</td><td>0,2 A + 0,044 A = <strong>0,244 A</strong>; bei 12 V rechnerisch 2,93 W.</td></tr>
- <tr><td>Netzteil</td><td>Privates Netzteil vorgesehen. Falls 12 V / 1,5 A: 18 W, rechnerisch 16,3 % Auslastung beim obigen Beispiel. Typenschild und Eignung bestätigen.</td></tr>
+ <tr><td>Netzteil</td><td>Frecom F18W-120150SPKV (privat, festgelegt): 12 V / 1,5 A / 18 W; Eingang 100–240 V AC, 50/60 Hz, 0,6 A. Plus innen, Schutzklasse II, Innenräume. Rechnerisch 16,3 % Auslastung beim ersten Messbeispiel, 1,256 A rechnerischer Rest. Eignung unter realer Last prüfen.</td></tr>
  <tr><td>Leitung (Planwert)</td><td>4 × 1 mm², 2 m; Motorpfad 8 m, R ≈ 0,14 Ω. Bei 2 A: ΔU ≈ 0,28 V.</td></tr>
  <tr><td>Verfahrzeit (nur Vergleich)</td><td>50 mm / 5 mm/s = 10 s für den gesamten Zylinderhub. Tatsächliche Tischfahrzeit messen.</td></tr>
  </tbody></table></div><p class="small muted">Anlaufstrom, Einfahren, reale Last, Sicherung, DC-Schaltleistung, Schutzbeschaltung und Netzteil/Buchse prüfen.</p></div>
