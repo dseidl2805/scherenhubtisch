@@ -2,15 +2,49 @@
 'use strict';
 const cfg=window.TEAM_CONFIG||{};
 const localSave=save, localUpdate=updateStorage;
-let client=null,user=null,active=false,busy=false,conflict=false,rev=null,baseline='',localState=null,timer=null,notice='',connected=false;
+let client=null,user=null,active=false,busy=false,conflict=false,rev=null,baseline='',basePlan=null,localState=null,timer=null,notice='',connected=false,joining=false;
 const copy=o=>JSON.parse(JSON.stringify(o));
 const payload=()=>({version:1,scheduleRevision:state.scheduleRevision===2?2:1,tasks:copy(state.tasks),materials:copy(state.materials),...(state.projectDefaults?{projectDefaults:copy(state.projectDefaults)}:{})});
-const fingerprint=p=>JSON.stringify([p.scheduleRevision===2?2:1,p.tasks,p.materials,p.projectDefaults||null]);
+// Compare values rather than JSON object property order (Postgres JSONB reorders keys).
+function stable(v){if(Array.isArray(v))return v.map(stable);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])]));return v}
+const fingerprint=p=>JSON.stringify(stable([p.scheduleRevision===2?2:1,p.tasks,p.materials,p.projectDefaults||null]));
+const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+function rememberBase(p){basePlan=copy(p);baseline=fingerprint(p)}
+const startupPlan=payload();
+// Three-way merge: keep remote fields that weren't edited locally, including unrelated changes.
+// If both sides changed the same field differently, preserve the local draft and flag a conflict.
+function mergeRows(base,local,remote,isTask){
+ const old=new Map(base.map(x=>[x.id,x])),mine=new Map(local.map(x=>[x.id,x])),theirs=new Map(remote.map(x=>[x.id,x]));
+ const out=remote.map(copy);let clash=false;let next=Math.max(0,...base.map(x=>x.id),...local.map(x=>x.id),...remote.map(x=>x.id))+1;
+ const remove=id=>{const i=out.findIndex(x=>x.id===id);if(i>=0)out.splice(i,1)};
+ for(const [id,b] of old){
+  const l=mine.get(id),r=theirs.get(id);
+  if(!l){if(r&&!equal(r,b))clash=true;else remove(id);continue}
+  if(!r){if(!equal(l,b))clash=true;continue}
+  const dest=out.find(x=>x.id===id);
+  const fields=new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)]);fields.delete('id');
+  // A date range is a single logical field; never combine two incompatible ranges.
+  if(isTask){fields.delete('s');fields.delete('e');const B=[b.s,b.e],L=[l.s,l.e],R=[r.s,r.e];if(!equal(L,B)){if(!equal(R,B)&&!equal(L,R))clash=true;else [dest.s,dest.e]=L}}
+  for(const k of fields){if(equal(l[k],b[k]))continue;if(!equal(r[k],b[k])&&!equal(l[k],r[k])){clash=true;continue}if(l[k]===undefined)delete dest[k];else dest[k]=l[k]}
+ }
+ for(const l of local){if(old.has(l.id))continue;const r=theirs.get(l.id);if(!r)out.push(copy(l));else if(!equal(l,r)){const added=copy(l);added.id=next++;out.push(added)}}
+ // Retain a locally changed order if no other user reordered the same existing rows.
+ const ids=rows=>rows.filter(x=>old.has(x.id)&&mine.has(x.id)&&theirs.has(x.id)).map(x=>x.id);
+ const B=ids(base),L=ids(local),R=ids(remote);
+ if(!equal(B,L)){if(!equal(B,R)&&!equal(L,R))clash=true;else{const order=new Map(L.map((id,i)=>[id,i]));const slots=out.map((x,i)=>order.has(x.id)?i:-1).filter(i=>i>=0);const ordered=slots.map(i=>out[i]).sort((a,b)=>order.get(a.id)-order.get(b.id));slots.forEach((i,j)=>out[i]=ordered[j])}}
+ return {rows:out,clash}
+}
+function mergePlans(base,local,remote){
+ const tasks=mergeRows(base.tasks,local.tasks,remote.tasks,true),materials=mergeRows(base.materials,local.materials,remote.materials,false);
+ if(tasks.clash||materials.clash)return null;
+ const defaults=(local.projectDefaults?.revision||0)>(remote.projectDefaults?.revision||0)?local.projectDefaults:remote.projectDefaults;
+ try{return validate({...remote,tasks:tasks.rows,materials:materials.rows,projectDefaults:defaults,scheduleRevision:2,selected:state.selected})}catch{return null}
+}
 const migrate=plan=>typeof migrateProjectDefaults==='function'?migrateProjectDefaults(plan):(migrateSchedule(plan)|migrateActuator(plan));
 const dirty=()=>active&&fingerprint(payload())!==baseline;
 const draftKey=()=>KEY+'-team-draft-'+user.id;
 function getDraft(){try{return JSON.parse(localStorage.getItem(draftKey())||'null')}catch{return null}}
-function storeDraft(){try{if(dirty())localStorage.setItem(draftKey(),JSON.stringify({revision:rev,conflict,plan:payload()}));else localStorage.removeItem(draftKey())}catch{notice='Lokaler Entwurf konnte nicht gespeichert werden. Bitte JSON exportieren.'}}
+function storeDraft(){try{if(dirty())localStorage.setItem(draftKey(),JSON.stringify({revision:rev,conflict,base:basePlan,plan:payload()}));else localStorage.removeItem(draftKey())}catch{notice='Lokaler Entwurf konnte nicht gespeichert werden. Bitte JSON exportieren.'}}
 function show(msg){if(msg!==undefined)notice=msg; $('team-message').textContent=notice;
 $('team-form').classList.toggle('hidden',!connected||!!user);
 $('team-account').classList.toggle('hidden',!user);
@@ -24,8 +58,11 @@ $('team-state').textContent=active?(conflict?'Versionskonflikt':dirty()?'Änderu
 localUpdate();if(active)$('save-status').textContent=conflict?'Team: Konflikt':dirty()?'Team: ausstehend':'Team: synchronisiert';
 }
 updateStorage=()=>show();
-save=()=>{if(!active){localSave();return}storeDraft();show();clearTimeout(timer);if(!conflict&&dirty())timer=setTimeout(push,650)};
-function setRemote(row){const sel=state.selected;closeBom();state=validate({...row.payload,selected:sel});rev=Number(row.revision);baseline=fingerprint(payload());conflict=false;const migrated=migrate(state);storeDraft();render();if(migrated)save()}
+save=()=>{if(!active){localSave();return}storeDraft();show();clearTimeout(timer);if(!conflict&&dirty())timer=setTimeout(push,150)};
+window.flushProjectTeamSave=()=>{if(active&&dirty()){storeDraft();if(!busy&&!conflict){clearTimeout(timer);void push()}}};
+window.addEventListener('pagehide',()=>{if(active&&dirty())storeDraft()});
+function queuePending(){if(active&&!conflict&&dirty()){clearTimeout(timer);timer=setTimeout(push,500)}}
+function setRemote(row){const sel=state.selected;closeBom();state=validate({...row.payload,selected:sel});rev=Number(row.revision);rememberBase(payload());conflict=false;const migrated=migrate(state);storeDraft();render();if(migrated)save()}
 async function readRow(){const {data,error}=await client.from('team_plan').select('id,payload,revision,updated_at').eq('id',1).maybeSingle();if(error)throw error;if(!data)throw Error('Kein Teamzugriff. Bitte Benutzer in team_members freischalten.');return data}
 async function push(){
  if(!active||busy||conflict||!dirty())return;
@@ -35,10 +72,14 @@ async function push(){
   const snapshot=payload(), expected=rev;
   const {data,error}=await client.from('team_plan').update({payload:snapshot}).eq('id',1).eq('revision',expected).select('id,payload,revision,updated_at').maybeSingle();
   if(error)throw error;
-  if(!data){conflict=true;storeDraft();show('Eine andere Person hat den Plan geändert. Dein Entwurf bleibt erhalten. Exportiere ihn und lade den Serverstand.');return}
-  rev=Number(data.revision);baseline=fingerprint(snapshot);storeDraft();show('Teamstand gespeichert.');
+  if(!data){
+   const row=await readRow();const remote=validate(row.payload);const merged=basePlan&&mergePlans(basePlan,payload(),remote);
+   if(!merged){conflict=true;storeDraft();show('Gleichzeitige Änderungen an denselben Daten. Dein Entwurf bleibt erhalten. Bitte JSON sichern, bevor du den Serverstand lädst.');return}
+   state=merged;rev=Number(row.revision);rememberBase(remote);migrate(state);storeDraft();render();show('Teamänderungen zusammengeführt. Lokale Änderungen werden gespeichert.');return
+  }
+  rev=Number(data.revision);rememberBase(snapshot);storeDraft();show('Teamstand gespeichert.');
  }catch(e){storeDraft();show('Speichern fehlgeschlagen: '+e.message+' — Entwurf bleibt lokal, erneuter Versuch folgt.')}
- finally{busy=false;show()}
+ finally{busy=false;show();queuePending()}
 }
 async function pull(force=false){
  if(!active||busy)return;
@@ -48,13 +89,13 @@ async function pull(force=false){
   download('Team-Entwurf.json',JSON.stringify(state,null,2),'application/json');
  }
  const before=fingerprint(payload());busy=true;show('Teamstand wird geladen …');
- try{const row=await readRow();if(fingerprint(payload())!==before){show('Während des Abrufs wurde der Plan bearbeitet. Bitte erneut laden.');return}if(force||Number(row.revision)!==rev)setRemote(row);show('Teamstand aktuell.')}
+ try{const row=await readRow();if(fingerprint(payload())!==before){show('Während des Abrufs wurde der Plan bearbeitet. Bitte erneut laden.');return}if(force||Number(row.revision)!==rev||fingerprint(validate(row.payload))!==baseline)setRemote(row);show('Teamstand aktuell.')}
  catch(e){show('Abruf fehlgeschlagen: '+e.message)}
- finally{busy=false;show()}
+ finally{busy=false;show();queuePending()}
 }
 async function join(session){
- if(!session?.user)return;
- user=session.user;busy=true;show('Teamzugriff wird geprüft …');
+ if(!session?.user||joining)return;
+ joining=true;user=session.user;busy=true;show('Teamzugriff wird geprüft …');
  try{
   const row=await readRow();localState=copy(state);
   const draft=getDraft();
@@ -68,16 +109,18 @@ async function join(session){
    active=true;setRemote(data);
   }else{
    const remote=validate(row.payload);
-   active=true;rev=Number(row.revision);baseline=fingerprint(remote);
+   active=true;rev=Number(row.revision);rememberBase(remote);
    if(draft?.plan){
     const recovered=validate(draft.plan);
-    if(fingerprint(recovered)!==baseline){state=recovered;conflict=!!draft.conflict||Number(draft.revision)!==rev;if(!conflict){migrate(state)}storeDraft();render();if(!conflict)save();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
+    if(fingerprint(recovered)!==baseline){const changedRemote=Number(draft.revision)!==rev;const merged=changedRemote&&draft.base?mergePlans(draft.base,recovered,remote):null;state=merged||recovered;conflict=!!draft.conflict||(changedRemote&&!merged);if(!conflict)migrate(state);storeDraft();render();if(!conflict)save();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
    }
+   const localNow=payload();const localChanged=fingerprint(localNow)!==fingerprint(startupPlan);
+   if(localChanged){const merged=mergePlans(startupPlan,localNow,remote);if(merged){state=merged;conflict=false;migrate(state);storeDraft();render();save();show('Während der Anmeldung erfasste Änderungen übernommen.');return}state=validate(localNow);conflict=true;storeDraft();render();show('Lokale Änderungen während der Anmeldung stehen im Konflikt. Entwurf erhalten; bitte JSON sichern.');return}
    setRemote(row);
   }
   show('Angemeldet. Änderungen werden automatisch mit dem Team synchronisiert.');
  }catch(e){active=false;show('Teamzugriff fehlgeschlagen: '+e.message)}
- finally{busy=false;show()}
+ finally{joining=false;busy=false;show();queuePending()}
 }
 $('team-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!client||busy)return;
@@ -90,7 +133,7 @@ $('team-logout').onclick=async()=>{
  if(!client||busy)return;
  if(dirty()&&!confirm('Nicht synchronisierte Änderungen bleiben als lokaler Entwurf erhalten. Trotzdem abmelden?'))return;
  busy=true;show();
- try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;clearTimeout(timer);active=false;user=null;conflict=false;rev=null;baseline='';if(localState){closeBom();state=localState;localState=null;localSave();render()}show('Abgemeldet. Lokaler Zeitplan aktiv.')}
+ try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;clearTimeout(timer);active=false;user=null;conflict=false;rev=null;baseline='';basePlan=null;if(localState){closeBom();state=localState;localState=null;localSave();render()}show('Abgemeldet. Lokaler Zeitplan aktiv.')}
  catch(e){show('Abmeldung fehlgeschlagen: '+e.message)}
  finally{busy=false;show()}
 };
