@@ -4,10 +4,10 @@ const cfg=window.TEAM_CONFIG||{};
 const localSave=save, localUpdate=updateStorage;
 let client=null,user=null,active=false,busy=false,conflict=false,rev=null,baseline='',basePlan=null,localState=null,timer=null,notice='',connected=false,joining=false;
 const copy=o=>JSON.parse(JSON.stringify(o));
-const payload=()=>({version:1,scheduleRevision:state.scheduleRevision===2?2:1,tasks:copy(state.tasks),materials:copy(state.materials),...(state.projectDefaults?{projectDefaults:copy(state.projectDefaults)}:{})});
+const payload=()=>({version:1,scheduleRevision:state.scheduleRevision===2?2:1,tasks:copy(state.tasks),materials:copy(state.materials),workEntries:copy(state.workEntries||[]),workLessons:copy(state.workLessons||workDefaultLessons()),...(state.projectDefaults?{projectDefaults:copy(state.projectDefaults)}:{})});
 // Compare values rather than JSON object property order (Postgres JSONB reorders keys).
 function stable(v){if(Array.isArray(v))return v.map(stable);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])]));return v}
-const fingerprint=p=>JSON.stringify(stable([p.scheduleRevision===2?2:1,p.tasks,p.materials,p.projectDefaults||null]));
+const fingerprint=p=>JSON.stringify(stable([p.scheduleRevision===2?2:1,p.tasks,p.materials,p.workEntries||[],p.workLessons||workDefaultLessons(),p.projectDefaults||null]));
 const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
 function rememberBase(p){basePlan=copy(p);baseline=fingerprint(p)}
 const startupPlan=payload();
@@ -36,9 +36,10 @@ function mergeRows(base,local,remote,isTask){
 }
 function mergePlans(base,local,remote){
  const tasks=mergeRows(base.tasks,local.tasks,remote.tasks,true),materials=mergeRows(base.materials,local.materials,remote.materials,false);
- if(tasks.clash||materials.clash)return null;
+ const workEntries=mergeRows(base.workEntries||[],local.workEntries||[],remote.workEntries||[],false),workLessons=mergeRows(base.workLessons||workDefaultLessons(),local.workLessons||workDefaultLessons(),remote.workLessons||workDefaultLessons(),false);
+ if(tasks.clash||materials.clash||workEntries.clash||workLessons.clash)return null;
  const defaults=(local.projectDefaults?.revision||0)>(remote.projectDefaults?.revision||0)?local.projectDefaults:remote.projectDefaults;
- try{return validate({...remote,tasks:tasks.rows,materials:materials.rows,projectDefaults:defaults,scheduleRevision:2,selected:state.selected})}catch{return null}
+ try{return validate({...remote,tasks:tasks.rows,materials:materials.rows,workEntries:workEntries.rows,workLessons:workLessons.rows,projectDefaults:defaults,scheduleRevision:2,selected:state.selected})}catch{return null}
 }
 const migrate=plan=>typeof migrateProjectDefaults==='function'?migrateProjectDefaults(plan):(migrateSchedule(plan)|migrateActuator(plan));
 const dirty=()=>active&&fingerprint(payload())!==baseline;
@@ -83,7 +84,7 @@ async function push(){
 }
 async function pull(force=false){
  if(!active||busy)return;
- if(!force&&(dirty()||conflict||(['name','owner'].includes(document.activeElement?.id)||!$('bom-editor').classList.contains('hidden'))))return;
+ if(!force&&(dirty()||conflict||(document.activeElement?.closest?.('#work-live form')||['name','owner'].includes(document.activeElement?.id)||!$('bom-editor').classList.contains('hidden'))))return;
  if(force&&dirty()){
   if(!confirm('Lokale Team-Änderungen als JSON sichern und den Serverstand übernehmen?'))return;
   download('Team-Entwurf.json',JSON.stringify(state,null,2),'application/json');
@@ -102,7 +103,7 @@ async function join(session){
   if(!Array.isArray(row.payload?.tasks)){
    const useLocal=confirm('Der Teamplan ist noch leer. Soll der aktuelle lokale Zeitplan übernommen werden? Abbrechen verwendet die Standardvorlage.');
    const start=useLocal?localState:initial();
-   const plan={version:1,scheduleRevision:start.scheduleRevision===2?2:1,tasks:start.tasks,materials:start.materials,...(start.projectDefaults?{projectDefaults:start.projectDefaults}:{})};
+   const plan={version:1,scheduleRevision:start.scheduleRevision===2?2:1,tasks:start.tasks,materials:start.materials,workEntries:start.workEntries,workLessons:start.workLessons,...(start.projectDefaults?{projectDefaults:start.projectDefaults}:{})};
    const {data,error}=await client.from('team_plan').update({payload:plan}).eq('id',1).eq('revision',row.revision).select('id,payload,revision').maybeSingle();
    if(error)throw error;
    if(!data)throw Error('Ein anderes Mitglied hat den Teamplan bereits angelegt. Bitte erneut anmelden.');
