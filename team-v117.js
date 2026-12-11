@@ -36,7 +36,10 @@ function mergeRows(base,local,remote,isTask){
 }
 function mergePlans(base,local,remote){
  const tasks=mergeRows(base.tasks,local.tasks,remote.tasks,true),materials=mergeRows(base.materials,local.materials,remote.materials,false);
- const workEntries=mergeRows(base.workEntries||[],local.workEntries||[],remote.workEntries||[],false),workLessons=mergeRows(base.workLessons||workDefaultLessons(),local.workLessons||workDefaultLessons(),remote.workLessons||workDefaultLessons(),false);
+ const afterReset=x=>(x.projectDefaults?.revision||0)>=WORK_RESET_REVISION;
+ const L=afterReset(local),R=afterReset(remote),B=afterReset(base);
+ const workEntries=L&&!R?{rows:copy(local.workEntries||[]),clash:false}:R&&!L?{rows:copy(remote.workEntries||[]),clash:false}:L&&R?mergeRows(B?base.workEntries||[]:[],local.workEntries||[],remote.workEntries||[],false):{rows:[],clash:false};
+ const workLessons=mergeRows(base.workLessons||workDefaultLessons(),local.workLessons||workDefaultLessons(),remote.workLessons||workDefaultLessons(),false);
  if(tasks.clash||materials.clash||workEntries.clash||workLessons.clash)return null;
  const defaults=(local.projectDefaults?.revision||0)>(remote.projectDefaults?.revision||0)?local.projectDefaults:remote.projectDefaults;
  try{return validate({...remote,tasks:tasks.rows,materials:materials.rows,workEntries:workEntries.rows,workLessons:workLessons.rows,projectDefaults:defaults,scheduleRevision:2,selected:state.selected})}catch{return null}
@@ -113,7 +116,7 @@ async function join(session){
    active=true;rev=Number(row.revision);rememberBase(remote);
    if(draft?.plan){
     const recovered=validate(draft.plan);
-    if(fingerprint(recovered)!==baseline){const changedRemote=Number(draft.revision)!==rev;const merged=changedRemote&&draft.base?mergePlans(draft.base,recovered,remote):null;state=merged||recovered;conflict=!!draft.conflict||(changedRemote&&!merged);if(!conflict)migrate(state);storeDraft();render();if(!conflict)save();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
+    if(fingerprint(recovered)!==baseline){const changedRemote=Number(draft.revision)!==rev;const merged=changedRemote&&draft.base?mergePlans(draft.base,recovered,remote):null;state=merged||recovered;conflict=(!merged&&!!draft.conflict)||(changedRemote&&!merged);if(!merged&&((remote.projectDefaults?.revision||0)>=WORK_RESET_REVISION)&&((state.projectDefaults?.revision||0)<WORK_RESET_REVISION)){migrate(state);state.workEntries=copy(remote.workEntries||[])}else migrate(state);storeDraft();render();if(!conflict)save();show(conflict?'Wiederhergestellter Entwurf steht im Konflikt mit dem Serverstand.':'Lokaler Entwurf wiederhergestellt.');return}
    }
    const localNow=payload();const localChanged=fingerprint(localNow)!==fingerprint(startupPlan);
    if(localChanged){const merged=mergePlans(startupPlan,localNow,remote);if(merged){state=merged;conflict=false;migrate(state);storeDraft();render();save();show('Während der Anmeldung erfasste Änderungen übernommen.');return}state=validate(localNow);conflict=true;storeDraft();render();show('Lokale Änderungen während der Anmeldung stehen im Konflikt. Entwurf erhalten; bitte JSON sichern.');return}
