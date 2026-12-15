@@ -5,7 +5,7 @@ let available=false,checking=false,lastCheck=0,registration=null;
 window.updatePwaNav=(p)=>{
 const key=p==='public-overview'||p==='overview'?'overview':p==='worktime'?'worktime':p==='backup'?'backup':p==='team'?'team':'tools';
 for(const b of nav.querySelectorAll('button[data-page]')){const active=b.dataset.page===key;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-nav.querySelector('[data-page="team"] span').textContent=document.body.dataset.access==='team'?'Konto':'Anmelden';
+const labels={overview:'Übersicht',tools:'Tools',worktime:'Arbeitszeit',backup:'Sicherung',team:document.body.dataset.access==='team'?'Konto':'Anmelden'};for(const b of nav.querySelectorAll('button[data-page]')){const label=b.querySelector('span');if(label&&labels[b.dataset.page])label.textContent=labels[b.dataset.page]}
 };
 window.updatePwaNav(document.body.dataset.page||'public-overview');
 const account=document.getElementById('team'),settings=document.createElement('div');settings.className='panel pwa-app-settings no-print';settings.innerHTML='<h3>App &amp; Aktualisierung</h3><p class="muted small">Hubtisch PWA · Version <span class="pwa-version"></span>. Die App nutzt denselben Projektstand wie die Website. Für Anmeldung und Synchronisation ist Internet erforderlich.</p><div class="actions"><button type="button" id="pwa-check">Nach Updates suchen</button><button type="button" id="pwa-manual-reload">App neu laden</button></div><p class="small muted" id="pwa-check-status" role="status"></p>';account.append(settings);settings.querySelector('.pwa-version').textContent=PORTAL_VERSION;
