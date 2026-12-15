@@ -49,11 +49,11 @@ const dirty=()=>active&&fingerprint(payload())!==baseline;
 const draftKey=()=>KEY+'-team-draft-'+user.id;
 const workScope=()=>active&&user?'team-'+user.id:'local';
 window.projectWorkScope=workScope;
-window.projectWorkReady=()=>!booting&&!joining;
-window.projectWorkStatus=()=>workBackupError?'Lokale Sicherung fehlgeschlagen: '+workBackupError:booting||joining?'Teamstand wird geladen …':active?(conflict?'Versionskonflikt · lokale Sicherung vorhanden':dirty()?'Lokal gesichert · Teamsynchronisation ausstehend':'Mit Team synchronisiert'):'Lokal gespeichert · nicht im Teammodus';
+window.projectWorkReady=()=>active&&!booting&&!joining;
+window.projectWorkStatus=()=>workBackupError?'Lokale Sicherung fehlgeschlagen: '+workBackupError:booting||joining?'Teamstand wird geladen …':active?(conflict?'Versionskonflikt · lokale Sicherung vorhanden':dirty()?'Lokal gesichert · Teamsynchronisation ausstehend':'Mit Team synchronisiert'):'Anmeldung erforderlich';
 function getDraft(){try{return JSON.parse(localStorage.getItem(draftKey())||'null')}catch{return null}}
 function storeDraft(){try{if(dirty())localStorage.setItem(draftKey(),JSON.stringify({revision:rev,conflict,base:basePlan,plan:payload()}));else localStorage.removeItem(draftKey())}catch{notice='Lokaler Entwurf konnte nicht gespeichert werden. Bitte JSON exportieren.'}}
-function show(msg){if(msg!==undefined)notice=msg; $('team-message').textContent=notice;
+function show(msg){if(msg!==undefined)notice=msg;window.setProjectAccess?.(active&&!joining); $('team-message').textContent=notice;
 $('team-form').classList.toggle('hidden',!connected||!!user);
 $('team-account').classList.toggle('hidden',!user);
 $('team-setup').classList.toggle('hidden',connected);
@@ -62,17 +62,19 @@ $('team-logout').disabled=busy;
 $('team-refresh').disabled=busy||!active;
 $('team-save-now').disabled=busy||!active||conflict;
 $('team-identity').textContent=user?user.email||'Teammitglied':'';
-$('team-state').textContent=active?(conflict?'Versionskonflikt':dirty()?'Änderungen ausstehend':'Teamstand synchronisiert'):(user?'Nicht verbunden':'Lokaler Modus');
+$('team-state').textContent=active?(conflict?'Versionskonflikt':dirty()?'Änderungen ausstehend':'Teamstand synchronisiert'):(user?'Kein Teamzugriff':'Nicht angemeldet');
 localUpdate();if(active)$('save-status').textContent=conflict?'Team: Konflikt':dirty()?'Team: ausstehend':'Team: synchronisiert';if(window.refreshWorkStorageStatus)window.refreshWorkStorageStatus();
 }
 updateStorage=()=>show();
-save=()=>{if(!active){return localSave()}storeDraft();show();clearTimeout(timer);if(!conflict&&dirty())timer=setTimeout(push,150);return true};
+save=()=>{if(!active){return false}storeDraft();show();clearTimeout(timer);if(!conflict&&dirty())timer=setTimeout(push,150);return true};
 window.persistWorkEntries=(entries,previous)=>{if(!window.projectWorkReady())throw Error('Teamstand wird geladen. Bitte erst nach dem Laden speichern.');const scope=workScope();try{writeWorkBackup(scope,entries,true,active?(readWorkBackup(scope)?.pending?null:basePlan?.workEntries||[]):previous);workBackupError=''}catch(e){workBackupError=e.message;show();throw Error('Arbeitszeit konnte nicht lokal gesichert werden. Eintrag bleibt im Formular.')}state.workEntries=entries;const ok=save();if(!active&&ok)try{writeWorkBackup(scope,entries,false,entries)}catch(e){workBackupError=e.message}if(window.flushProjectTeamSave)window.flushProjectTeamSave();show();return ok!==false};
 window.flushProjectTeamSave=()=>{if(active&&dirty()){storeDraft();if(!busy&&!conflict){clearTimeout(timer);void push()}}};
 window.addEventListener('pagehide',()=>{if(active&&dirty())storeDraft()});
 function queuePending(){if(active&&!conflict&&dirty()){clearTimeout(timer);timer=setTimeout(push,500)}}
 function setRemote(row){const sel=state.selected;closeBom();state=validate({...row.payload,selected:sel});rev=Number(row.revision);rememberBase(payload());conflict=false;const migrated=migrate(state);const recovery=readWorkBackup(workScope());if(recovery?.pending){try{state.workEntries=mergeWorkBackup(state.workEntries,recovery)}catch(e){workBackupError=e.message;conflict=true}}storeDraft();render();if(migrated||dirty())save()}
-async function readRow(){const {data,error}=await client.from('team_plan').select('id,payload,revision,updated_at').eq('id',1).maybeSingle();if(error)throw error;if(!data)throw Error('Kein Teamzugriff. Bitte Benutzer in team_members freischalten.');return data}
+async function readRow(){const {data,error}=await client.from('team_plan').select('id,payload,revision,updated_at').eq('id',1).maybeSingle();if(error)throw error;if(!data){const err=Error('Kein Teamzugriff. Bitte Benutzer in team_members freischalten.');err.code='TEAM_ACCESS_DENIED';throw err}return data}
+function accessDenied(e){return ['TEAM_ACCESS_DENIED','PGRST301','PGRST303','42501'].includes(e?.code)||[401,403].includes(Number(e?.status))}
+function lockTeam(msg){if(active&&user&&dirty())storeDraft();clearTimeout(timer);active=false;conflict=false;rev=null;baseline='';basePlan=null;window.setProjectAccess?.(false);if(localState){closeBom();state=localState;localState=null;render()}show(msg)}
 async function push(){
  if(!active||busy||conflict||!dirty())return;
  if(typeof PROJECT_DATA_REVISION!=='undefined'&&state.projectDefaults?.revision>PROJECT_DATA_REVISION){show('Neuere Projektversion verfügbar. Bitte Seite neu laden, bevor du Änderungen synchronisierst.');return}
@@ -87,7 +89,7 @@ async function push(){
    state=merged;rev=Number(row.revision);rememberBase(remote);migrate(state);storeDraft();render();show('Teamänderungen zusammengeführt. Lokale Änderungen werden gespeichert.');return
   }
   rev=Number(data.revision);rememberBase(snapshot);try{const server=validate(data.payload);const pending=readWorkBackup(workScope());if(pending&&equal(server.workEntries,snapshot.workEntries)){const sameNow=equal(state.workEntries,snapshot.workEntries);writeWorkBackup(workScope(),state.workEntries,!sameNow,server.workEntries)}}catch(e){workBackupError=e.message}storeDraft();show('Teamstand gespeichert.');
- }catch(e){storeDraft();show('Speichern fehlgeschlagen: '+e.message+' — Entwurf bleibt lokal, erneuter Versuch folgt.')}
+ }catch(e){if(accessDenied(e)){lockTeam('Teamzugriff nicht mehr verfügbar. Lokale Entwürfe bleiben erhalten.');return}storeDraft();show('Speichern fehlgeschlagen: '+e.message+' — Entwurf bleibt lokal, erneuter Versuch folgt.')}
  finally{busy=false;show();queuePending()}
 }
 async function pull(force=false){
@@ -99,7 +101,7 @@ async function pull(force=false){
  }
  const before=fingerprint(payload());busy=true;show('Teamstand wird geladen …');
  try{const row=await readRow();if(fingerprint(payload())!==before){show('Während des Abrufs wurde der Plan bearbeitet. Bitte erneut laden.');return}if(force||Number(row.revision)!==rev||fingerprint(validate(row.payload))!==baseline)setRemote(row);show('Teamstand aktuell.')}
- catch(e){show('Abruf fehlgeschlagen: '+e.message)}
+ catch(e){if(accessDenied(e))lockTeam('Teamzugriff nicht mehr verfügbar. Bitte erneut anmelden.');else show('Abruf fehlgeschlagen: '+e.message)}
  finally{busy=false;show();queuePending()}
 }
 async function join(session){
@@ -143,7 +145,7 @@ $('team-logout').onclick=async()=>{
  if(!client||busy)return;
  if(dirty()&&!confirm('Nicht synchronisierte Änderungen bleiben als lokaler Entwurf erhalten. Trotzdem abmelden?'))return;
  busy=true;show();
- try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;clearTimeout(timer);active=false;user=null;conflict=false;rev=null;baseline='';basePlan=null;if(localState){closeBom();state=localState;localState=null;localSave();render()}show('Abgemeldet. Lokaler Zeitplan aktiv.')}
+ try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;clearTimeout(timer);active=false;user=null;conflict=false;rev=null;baseline='';basePlan=null;if(localState){closeBom();state=localState;localState=null;localSave();render()}show('Abgemeldet. Du siehst jetzt nur die öffentliche Übersicht.')}
  catch(e){show('Abmeldung fehlgeschlagen: '+e.message)}
  finally{busy=false;show()}
 };
@@ -151,11 +153,12 @@ $('team-refresh').onclick=()=>pull(true);$('team-save-now').onclick=()=>push();
 setInterval(()=>{if(active){if(dirty()&&!conflict)push();else pull()}},10000);
 window.addEventListener('online',()=>{if(active){if(dirty())push();else pull()}});
 async function boot(){
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cfg.url||'')||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(cfg.publishableKey||'')){booting=false;show('Team-Datenbank noch nicht verbunden. Lokaler Zeitplan bleibt verfügbar.');return}
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cfg.url||'')||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(cfg.publishableKey||'')){booting=false;show('Team-Datenbank noch nicht verbunden. Nur die öffentliche Übersicht ist verfügbar.');return}
  try{
  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
  client=createClient(cfg.url,cfg.publishableKey,{auth:{storageKey:'scherenhubtisch-team-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
  connected=true;show('Bitte mit einem freigeschalteten Teamkonto anmelden.');
+ client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')setTimeout(()=>{if(user&&!busy){lockTeam('Sitzung beendet. Bitte erneut anmelden.');user=null;show()}},0)});
  const {data,error}=await client.auth.getSession();if(error)throw error;if(data.session)await join(data.session);
  }catch(e){show('Team-Verbindung fehlgeschlagen: '+e.message)}finally{booting=false;show()}
 }
