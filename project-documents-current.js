@@ -99,9 +99,22 @@ function loadCircuit(){
   }finally{if(pdf)try{await pdf.destroy()}catch{}}
  })().finally(()=>{circuitLoading=null});return circuitLoading;
 }
+let schoolResult=null,schoolKey='',schoolPending=null,schoolSeq=0;
+function schoolData(){const list=costRows();return {s:summary(list),hours:workActualMinutes()/60,open:list.filter(x=>x.open).length}}
+function schoolButtons(ready){for(const id of ['work-project-word','work-calc-xlsx','work-docs-pdf','work-docs-print'])$(id).disabled=!ready}
+function requestSchool(){
+ const kind=tab,a=schoolData(),key=kind+JSON.stringify(a);
+ if(schoolKey===key&&schoolResult){schoolButtons(true);return Promise.resolve(schoolResult)}
+ if(schoolKey===key&&schoolPending)return schoolPending;
+ schoolKey=key;schoolResult=null;const seq=++schoolSeq;
+ const status=$('school-doc-status');status.classList.remove('hidden');status.textContent='Originalvorlage wird mit dem aktuellen Projektstand ausgefüllt …';schoolButtons(false);$('work-doc-preview').replaceChildren();
+ schoolPending=window.schoolTemplateDocs.build(kind,a).then(result=>{
+  if(seq!==schoolSeq||tab!==kind)return null;
+  schoolResult=result;$('work-doc-preview').replaceChildren(...result.images.map((src,i)=>{const img=node('img','school-page');img.alt=(kind==='project'?'Projektmappe':'Kalkulation')+' – Seite '+(i+1);img.src=src;return img}));status.classList.add('hidden');schoolButtons(true);return result
+ }).catch(err=>{if(seq===schoolSeq&&tab===kind){schoolKey='';status.textContent='Originalvorlage konnte nicht ausgefüllt werden: '+err.message+'. Bitte Reiter erneut öffnen.';schoolButtons(false)}return null}).finally(()=>{if(seq===schoolSeq)schoolPending=null});return schoolPending
+}
 function refresh(){
  const circuit=tab==='circuit';
- if(!circuit){prepare();renderDocument()}
  for(const [id,key] of [['work-project-tab','project'],['work-calc-tab','calc'],['work-circuit-tab','circuit']]){
   $(id).classList.toggle('primary',tab===key);$(id).setAttribute('aria-pressed',String(tab===key));
  }
@@ -111,17 +124,19 @@ function refresh(){
  $('work-doc-preview').classList.toggle('hidden',circuit);
  $('work-circuit-preview').classList.toggle('hidden',!circuit);
  $('work-original-templates').classList.toggle('hidden',circuit);
- $('work-docs-subtitle').textContent=circuit?'Schaltplan · 14.12.2026 · Paul Wohlesser · 3 Seiten':tab==='project'?'Projektmappe V6 – Word-Ansicht':'Kalkulation V6 – Excel-Ansicht (aktuelle Stückliste)';
- $('work-docs-hint').textContent=circuit?'Originaldatei unverändert. Steuerstromkreis, Hauptstromkreis und Klemmenplan. Der PDF-Download enthält alle drei Originalseiten.':docsHint;
- if(circuit)loadCircuit();
+ $('work-docs-subtitle').textContent=circuit?'Schaltplan · 14.12.2026 · Paul Wohlesser · 3 Seiten':tab==='project'?'Projektmappe – ausgefüllte Original-Schulvorlage':'Kalkulation – ausgefüllte Original-Excel-Vorlage';
+ $('work-docs-hint').textContent=circuit?'Originaldatei unverändert. Steuerstromkreis, Hauptstromkreis und Klemmenplan. Der PDF-Download enthält alle drei Originalseiten.':tab==='project'?'Original-Word-Datei als Grundlage. Die Vorschau zeigt dieselben Seiten wie der erzeugte PDF-Download. Word kann je nach Schrift und Programm leicht anders umbrechen.':'Original-Excel-Format mit gelben Eingabefeldern und vorhandenen Formeln. Aktuelle Arbeitszeiten und Materialpreise; offene Kosten sind Rechenplatzhalter. Vorschau und PDF verwenden dieselbe Druckansicht.';
+ if(circuit){schoolSeq++;schoolKey='';schoolResult=null;schoolPending=null;$('school-doc-status').classList.add('hidden');schoolButtons(true);loadCircuit()}
+ else if(document.body.dataset.page==='documentation'&&document.body.dataset.access==='team')requestSchool();
 }
 $('work-project-tab').onclick=()=>{tab='project';refresh()};
 $('work-calc-tab').onclick=()=>{tab='calc';refresh()};
 $('work-circuit-tab').onclick=()=>{tab='circuit';refresh()};
-$('work-project-word').onclick=()=>{if(tab!=='project')return;prepare();saveFile(docxBytes(),'application/vnd.openxmlformats-officedocument.wordprocessingml.document','docx')};
-$('work-calc-xlsx').onclick=()=>{if(tab!=='calc')return;prepare();saveFile(xlsxBytes(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx')};
+function saveSchool(result,office){if(!result)return;fileName=result.name;saveFile(office?result.office:result.pdf,office?result.mime:'application/pdf',office?result.ext:'pdf')}
+$('work-project-word').onclick=async()=>{if(tab==='project')saveSchool(await requestSchool(),true)};
+$('work-calc-xlsx').onclick=async()=>{if(tab==='calc')saveSchool(await requestSchool(),true)};
 $('work-circuit-open').onclick=openCircuit;
-$('work-docs-pdf').onclick=()=>{if(tab==='circuit'){downloadCircuit();return}prepare();try{saveFile(pdfBytes(),'application/pdf','pdf')}catch(e){alert('PDF-Export: '+e.message)}};
-$('work-docs-print').onclick=()=>{if(tab==='circuit'){if(circuitReady)window.print();else openCircuit();return}refresh();window.print()};
+$('work-docs-pdf').onclick=async()=>{if(tab==='circuit'){downloadCircuit();return}saveSchool(await requestSchool(),false)};
+$('work-docs-print').onclick=async()=>{if(tab==='circuit'){if(circuitReady)window.print();else openCircuit();return}const result=await requestSchool();if(result&&tab!=='circuit'){await Promise.all(Array.from($('work-doc-preview').querySelectorAll('img')).map(img=>img.decode().catch(()=>{})));window.print()}};
 const originalRefresh=window.refreshProjectDocuments;window.refreshProjectDocuments=()=>{originalRefresh?.();refresh()};refresh();
 })();
