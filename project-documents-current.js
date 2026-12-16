@@ -67,13 +67,61 @@ function xlsxBytes(){const list=costRows(),s=summary(list),last=list.length+3,F=
  const styles='<styleSheet xmlns="'+sheetNS+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF203D52"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
  return zipStore({'[Content_Types].xml':type,'_rels/.rels':'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'officeDocument" Target="xl/workbook.xml"/></Relationships>','xl/workbook.xml':'<workbook xmlns="'+sheetNS+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Tabelle1" sheetId="1" r:id="rId1"/><sheet name="Projektkosten" sheetId="2" r:id="rId2"/></sheets><calcPr calcMode="auto" fullCalcOnLoad="1"/></workbook>','xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="'+rel+'styles" Target="styles.xml"/></Relationships>','xl/styles.xml':styles,'xl/worksheets/sheet1.xml':sheetXML(calc,[5,51,17,12,16,19]),'xl/worksheets/sheet2.xml':sheetXML(material,[52,25,11,17,18,85,58])});
 }
-let tab='project';
-function prepare(){pages=tab==='project'?projectPages():calcPages();fileName=tab==='project'?'Projektmappe_Scherenhubtisch_V6':'Kalkulation_Scherenhubtisch_V6';targetId='work-doc-preview';}
-function refresh(){prepare();renderDocument();$('work-project-tab').classList.toggle('primary',tab==='project');$('work-calc-tab').classList.toggle('primary',tab==='calc');$('work-project-word').classList.toggle('hidden',tab!=='project');$('work-calc-xlsx').classList.toggle('hidden',tab!=='calc');$('work-docs-subtitle').textContent=tab==='project'?'Projektmappe V6 – Word-Ansicht':'Kalkulation V6 – Excel-Ansicht (aktuelle Stückliste)';}
-$('work-project-tab').onclick=()=>{tab='project';refresh()};$('work-calc-tab').onclick=()=>{tab='calc';refresh()};
-$('work-project-word').onclick=()=>{prepare();saveFile(docxBytes(),'application/vnd.openxmlformats-officedocument.wordprocessingml.document','docx')};
-$('work-calc-xlsx').onclick=()=>{prepare();saveFile(xlsxBytes(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx')};
-$('work-docs-pdf').onclick=()=>{prepare();try{saveFile(pdfBytes(),'application/pdf','pdf')}catch(e){alert('PDF-Export: '+e.message)}};
-$('work-docs-print').onclick=()=>{refresh();window.print()};
+let tab='project',circuitReady=false,circuitLoading=null;
+const CIRCUIT_PDF='assets/Schaltplan_14-12-2026.pdf';
+const circuitNames=['Steuerstromkreis','Hauptstromkreis','Klemmenplan'];
+const docsHint=$('work-docs-hint').textContent;
+function prepare(){if(tab==='circuit')return;pages=tab==='project'?projectPages():calcPages();fileName=tab==='project'?'Projektmappe_Scherenhubtisch_V6':'Kalkulation_Scherenhubtisch_V6';targetId='work-doc-preview';}
+function openCircuit(){window.open(CIRCUIT_PDF,'_blank','noopener')}
+function downloadCircuit(){const a=document.createElement('a');a.href=CIRCUIT_PDF;a.download='Schaltplan_Scherenhubtisch_14-12-2026.pdf';document.body.append(a);a.click();a.remove()}
+function loadCircuit(){
+ if(circuitReady||circuitLoading)return circuitLoading;
+ const status=$('work-circuit-status'),target=$('work-circuit-pages');
+ status.classList.remove('hidden');status.textContent='Original-Schaltplan wird für die Vorschau geladen …';
+ circuitLoading=(async()=>{
+  let pdf;
+  try{
+   const lib=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+   lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+   pdf=await lib.getDocument({url:new URL(CIRCUIT_PDF,document.baseURI).href,isEvalSupported:false,useSystemFonts:true}).promise;
+   if(pdf.numPages!==3)throw Error('Unerwartete Seitenzahl');
+   const figures=[];
+   for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i),viewport=page.getViewport({scale:3});
+    const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,background:'#ffffff'}).promise;
+    const figure=node('figure','circuit-sheet'),img=node('img');img.alt='Blatt '+i+' – '+circuitNames[i-1];img.width=canvas.width;img.height=canvas.height;img.src=canvas.toDataURL('image/png');
+    await img.decode();figure.append(node('figcaption','no-print','Blatt '+i+' · '+circuitNames[i-1]),img);figures.push(figure);canvas.width=canvas.height=0;page.cleanup();
+   }
+   target.replaceChildren(...figures);circuitReady=true;status.classList.add('hidden');
+  }catch(err){
+   target.replaceChildren();status.classList.remove('hidden');status.textContent='Die eingebettete Vorschau ist in diesem Browser nicht verfügbar. Über „Original-PDF öffnen“ lässt sich der vollständige Schaltplan ansehen und drucken; der PDF-Download bleibt verfügbar.';
+  }finally{if(pdf)try{await pdf.destroy()}catch{}}
+ })().finally(()=>{circuitLoading=null});return circuitLoading;
+}
+function refresh(){
+ const circuit=tab==='circuit';
+ if(!circuit){prepare();renderDocument()}
+ for(const [id,key] of [['work-project-tab','project'],['work-calc-tab','calc'],['work-circuit-tab','circuit']]){
+  $(id).classList.toggle('primary',tab===key);$(id).setAttribute('aria-pressed',String(tab===key));
+ }
+ $('work-project-word').classList.toggle('hidden',tab!=='project');
+ $('work-calc-xlsx').classList.toggle('hidden',tab!=='calc');
+ $('work-circuit-open').classList.toggle('hidden',!circuit);
+ $('work-doc-preview').classList.toggle('hidden',circuit);
+ $('work-circuit-preview').classList.toggle('hidden',!circuit);
+ $('work-original-templates').classList.toggle('hidden',circuit);
+ $('work-docs-subtitle').textContent=circuit?'Schaltplan · 14.12.2026 · Paul Wohlesser · 3 Seiten':tab==='project'?'Projektmappe V6 – Word-Ansicht':'Kalkulation V6 – Excel-Ansicht (aktuelle Stückliste)';
+ $('work-docs-hint').textContent=circuit?'Originaldatei unverändert. Steuerstromkreis, Hauptstromkreis und Klemmenplan. Der PDF-Download enthält alle drei Originalseiten.':docsHint;
+ if(circuit)loadCircuit();
+}
+$('work-project-tab').onclick=()=>{tab='project';refresh()};
+$('work-calc-tab').onclick=()=>{tab='calc';refresh()};
+$('work-circuit-tab').onclick=()=>{tab='circuit';refresh()};
+$('work-project-word').onclick=()=>{if(tab!=='project')return;prepare();saveFile(docxBytes(),'application/vnd.openxmlformats-officedocument.wordprocessingml.document','docx')};
+$('work-calc-xlsx').onclick=()=>{if(tab!=='calc')return;prepare();saveFile(xlsxBytes(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx')};
+$('work-circuit-open').onclick=openCircuit;
+$('work-docs-pdf').onclick=()=>{if(tab==='circuit'){downloadCircuit();return}prepare();try{saveFile(pdfBytes(),'application/pdf','pdf')}catch(e){alert('PDF-Export: '+e.message)}};
+$('work-docs-print').onclick=()=>{if(tab==='circuit'){if(circuitReady)window.print();else openCircuit();return}refresh();window.print()};
 const originalRefresh=window.refreshProjectDocuments;window.refreshProjectDocuments=()=>{originalRefresh?.();refresh()};refresh();
 })();
