@@ -37,11 +37,12 @@ function wnode(doc,n,attrs={},text){const e=doc.createElementNS(W,'w:'+n);for(co
 function makePara(doc,text,{level=0,style='',before=0,after=120,spacing=360,bold=false,size=24,page=false,toc=false}={}){
  const p=wnode(doc,'p'),pr=wnode(doc,'pPr');p.append(pr);
  if(style)pr.append(wnode(doc,'pStyle',{val:style}));
- if(level){const n=wnode(doc,'numPr');n.append(wnode(doc,'numId',{val:0}));pr.append(n);pr.append(wnode(doc,'keepNext'),wnode(doc,'keepLines'))}
+ if(level)pr.append(wnode(doc,'keepNext'),wnode(doc,'keepLines'));
  if(page)pr.append(wnode(doc,'pageBreakBefore'));
+ if(level){const n=wnode(doc,'numPr');n.append(wnode(doc,'numId',{val:0}));pr.append(n)}
  if(toc){const tabs=wnode(doc,'tabs');tabs.append(wnode(doc,'tab',{val:'left',pos:720}),wnode(doc,'tab',{val:'right',leader:'dot',pos:8500}));pr.append(tabs)}
  pr.append(wnode(doc,'spacing',{before,after,line:spacing,lineRule:'auto'}));
- const r=wnode(doc,'r'),rp=wnode(doc,'rPr');rp.append(wnode(doc,'rFonts',{ascii:'Arial',hAnsi:'Arial'}),wnode(doc,'color',{val:'000000'}),wnode(doc,'sz',{val:size}));if(bold)rp.append(wnode(doc,'b'));r.append(rp);
+ const r=wnode(doc,'r'),rp=wnode(doc,'rPr');rp.append(wnode(doc,'rFonts',{ascii:'Arial',hAnsi:'Arial'}));if(bold)rp.append(wnode(doc,'b'));rp.append(wnode(doc,'color',{val:'000000'}),wnode(doc,'sz',{val:size}));r.append(rp);
  String(text).split('\t').forEach((part,i)=>{if(i)r.append(wnode(doc,'tab'));const t=wnode(doc,'t',{},part);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(t)});p.append(r);return p
 }
 function tocRows(groups){return groups.flatMap((page,i)=>page.filter(b=>b.type==='h').map(b=>({...b,page:i+3})))}
@@ -53,7 +54,7 @@ function wordPackage(original,groups){
  for(const k of kids.slice(20))body.removeChild(k);
  body.append(makePara(doc,'Inhaltsverzeichnis',{bold:true,size:28,after:260,spacing:240}));
  for(const b of tocRows(groups)){const title=b.level===1?b.title.toUpperCase():b.title;body.append(makePara(doc,(b.n?b.n+'\t':'')+title+'\t'+b.page,{style:'Verzeichnis'+Math.min(3,b.level),toc:true,bold:b.level===1,size:24,before:70,after:0,spacing:270}))}
- groups.forEach((blocks,i)=>blocks.forEach((b,j)=>{if(b.type==='h'){const level=Math.min(b.level,3);body.append(makePara(doc,(b.n?b.n+'  ':'')+(level===1?b.title.toUpperCase():b.title),{style:'berschrift'+level,level,bold:true,size:level===1?28:level===2?26:24,before:j===0?0:160,after:110,spacing:280,page:j===0}))}else body.append(makePara(doc,b.text,{size:24,spacing:335,after:105}))}));
+ groups.forEach((blocks,i)=>blocks.forEach((b,j)=>{if(b.type==='h'){const level=Math.min(b.level,3);body.append(makePara(doc,(b.n?b.n+'  ':'')+(level===1?b.title.toUpperCase():b.title),{style:'berschrift'+level,level,bold:true,size:level===1?28:level===2?26:24,before:j===0?0:160,after:110,spacing:280,page:j===0}))}else body.append(makePara(doc,b.text,{size:24,spacing:335,after:105,page:j===0}))}));
  body.append(last);files['word/document.xml']=U(serialize(doc));return zip(files)
 }
 function calcValues(a){
@@ -88,7 +89,7 @@ function contentImage(blocks){
  for(const [i,b] of blocks.entries()){if(b.type==='h'){const size=b.level===1?14:b.level===2?13:12;const title=(b.n?b.n+'  ':'')+(b.level===1?b.title.toUpperCase():b.title);if(i)y+=8;font(g,size,true);for(const line of wrap(g,title,WIDTH)){y+=size+2;g.fillText(line,LEFT,y)}y+=5}else{font(g,12);for(const line of wrap(g,b.text,WIDTH)){y+=16.75;g.fillText(line,LEFT,y)}y+=5.25}}
  if(y>PH-50)throw Error('Projektmappenseite zu lang ('+Math.round(y)+')');return jpeg(c)
 }
-function paginate(groups){const {g}=canvas(),out=[];for(const blocks of groups){let page=[],y=TOP;for(const b of blocks){let size=b.type==='h'?(b.level===1?14:b.level===2?13:12):12;font(g,size,b.type==='h');const str=b.type==='h'?(b.n?b.n+'  ':'')+(b.level===1?b.title.toUpperCase():b.title):b.text;const height=wrap(g,str,WIDTH).length*(b.type==='h'?size+2:16.75)+(b.type==='h'?13:5.25);const reserve=b.type==='h'?35:0;if(page.length&&y+height+reserve>PH-95){out.push(page);page=[];y=TOP}page.push(b);y+=height}if(page.length)out.push(page)}return out}
+function paginate(groups){const {g}=canvas(),out=[];for(const blocks of groups){let page=[],y=TOP;for(const b of blocks){let size=b.type==='h'?(b.level===1?14:b.level===2?13:12):12;font(g,size,b.type==='h');const str=b.type==='h'?(b.n?b.n+'  ':'')+(b.level===1?b.title.toUpperCase():b.title):b.text;const height=wrap(g,str,WIDTH).length*(b.type==='h'?size+2:16.75)+(b.type==='h'?13:5.25);const reserve=b.type==='h'?64:0;if(page.length&&y+height+reserve>PH-95){out.push(page);page=[];y=TOP}page.push(b);y+=height}if(page.length)out.push(page)}return out}
 const labels=['Kostenkalkulation (Preis je Stück)','Rohmaterialkosten (Halbzeug)','Sonstiges Material','Montagematerial','Lieferkosten','Materialkosten','Materialgemeinkosten','Summe Materialkosten','Lohnkosten Mitarbeiter (Lehrling im letzten Lehrjahr)','Maschinenkosten (Mischkalkulation Stundensatz)','Fertigungskosten','Fertigungsgemeinkosten','Herstellungskosten','Verwaltungs- und Betriebsgemeinkosten','Selbstkosten','Gewinn','Nettoverkaufspreis','Kundenskonto','Netto Zielverkaufspreis','Umsatzsteuer','Bruttoverkaufspreis (Stückpreis)'];
 function calcImage(values,a){
  const {c,g}=canvas(),x=40,top=74,w=PW-80,ratio=[5.285,57,10,7,13,16],sum=ratio.reduce((a,b)=>a+b,0),widths=ratio.map(n=>n/sum*w),xs=[x];for(const k of widths)xs.push(xs[xs.length-1]+k);
