@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='hubtisch-pwa-offline-v159';
+const CACHE='hubtisch-pwa-offline-v166';
 const OFFLINE=new URL('offline.html',self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.add(new Request(OFFLINE,{cache:'reload'}));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('hubtisch-pwa-offline-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
