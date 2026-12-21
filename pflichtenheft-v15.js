@@ -1,44 +1,575 @@
 (() => {
 'use strict';
-const pages=[[["title","Pflichtenheft"],["sub","Elektrischer Scherenhubtisch"],["meta","Fachberufsschule Villach 1 · Mechatronik"],["meta","Projektzeitraum: 25.11.2026 bis 05.02.2027 · Stand: 16.12.2026 · V28"],["h","1. Aufgabenstellung und Projektziel"],["p","Das Ziel ist die Planung, Konstruktion, Fertigung und Inbetriebnahme eines elektrisch betriebenen Scherenhubtisches. Die Art des Antriebs ist frei wählbar. Der benötigte Hubweg und die Antriebskraft sind zu berechnen, um einen geeigneten Antrieb auszuwählen."],["table",[0.53,0.47],[["Anforderung","Vorgabe"],["Mindestnutzlast","1 kg"],["Vertikaler Mindesthub","50 mm"],["Materialbudget","120 € (40 € pro Person)"]]],["p","Als zusätzlicher Tischhub werden 60 mm angestrebt."],["h","2. Gewählte technische Umsetzung"],["p","Der Hubtisch besteht aus einer Grund- und einer Tischplatte, zwei Scherenpaaren, Gelenken und Führungen. Als Antrieb wurde ein 12-V-Gleichstrom-Linearantrieb gewählt, der waagerecht auf der Grundplatte montiert wird. Die Konstruktion erfolgt in Autodesk Inventor; die mechanischen Bauteile werden überwiegend im 3D-Druck hergestellt."],["table",[0.48,0.52],[["Bauteil","Gewählte Ausführung"],["Grund- und Tischplatte","230 × 180 mm; Grundplattenwand 5 mm"],["Scherenarme / Achsabstand","200 × 20 mm / 180 mm"],["Führungsrollen","MR105ZZ, 5 × 10 × 4 mm"],["Linearantrieb","Jvnvlki, 12 V DC, 50 mm Hub"],["Netzteil","Frecom, 12 V DC / 1,5 A"]]],["p","Farbkonzept: Platten, Führungen, Lagerhalter und Handgehäuse schwarz; Scherenarme kräftig mattgelb; Frontplatte gelb."]],[["h","3. Funktion und Bedienung"],["p","Der Linearantrieb verändert die Stellung der Scherenarme und hebt oder senkt dadurch die Tischplatte. Zwei Relais kehren die Polarität des Gleichstrommotors um. Die Steuerung erfolgt im Tippbetrieb über ein kabelgebundenes Handbediengerät, ohne SPS oder Arduino."],["table",[0.35,0.65],[["Bedienelement","Funktion"],["AUF (weiß)","Tisch anheben, solange der Taster betätigt wird."],["AB (schwarz)","Tisch absenken, solange der Taster betätigt wird."],["Not-Aus (rot)","Bewegung im Notfall unterbrechen; Entriegelung mit Schlüssel."]]],["p","Die Taster und Relais werden gegenseitig elektrisch verriegelt, damit nicht beide Bewegungsrichtungen gleichzeitig angesteuert werden. Die Endabschaltung erfolgt durch die im Linearantrieb integrierten Endschalter."],["h","3.1 Handbediengerät und Steuerung"],["table",[0.42,0.58],[["Merkmal","Ausführung"],["Gehäuse","180 × 70 × 70 mm (Tiefe vorläufig), ABS, zweiteilig"],["Wand / Frontplatte","Je 3 mm; Frontplatte verschraubt"],["Bedienelemente","Schneider XB5; AUF/AB je Schließer und zusätzlicher ZBE102-Öffner"],["Relais","2 × Panasonic JW2SN-DC12V; je 2 Wechsler"],["Frontbohrungen","3 × Ø 22,5 mm; Maßkette 35/55/55/35 mm"],["Steuerleitung","4 × 1 mm², ca. 2 m; M12-Kabelverschraubung"]]],["p","Die genaue Anordnung der Bauteile wird nach Prüfung der Einbaumaße festgelegt."]],[["h","4. Sicherheitsanforderungen"],["point","Mechanik","Quetsch- und Scherstellen sind abzusichern. Überlastung, unbeabsichtigtes Absinken und das Anheben von Personen sind zu vermeiden."],["point","Elektrik","Not-Aus, Lastabschaltung, Wiederanlaufsperre und Richtungsverriegelung sind vor dem Aufbau mit der Lehrkraft abzustimmen. Der notwendige Überstromschutz und die Schaltleistung der Relais bei Motorlast sind zu prüfen. Eine separate Sicherung ist derzeit nicht vorgesehen."],["point","Endlagen","Die interne Endabschaltung des Motors und die tatsächlichen Tischendlagen sind zu prüfen. Separate Endschalter sind nicht vorgesehen."],["h","5. Technische Auslegung"],["h","5.1 Hubweg des Linearantriebs"],["p","Die folgende Rechnung verwendet ein vereinfachtes Scherenmodell mit 180 mm Gelenkachsabstand und angenommenen Gelenkhöhen von 60 mm und 120 mm. Die Gelenkhöhen entsprechen nicht zwingend der Gesamthöhe des Tisches."],["eq","Vertikaler Tischhub",[["seq","Δh = ",["sub","h","2"]," − ",["sub","h","1"]," = 120 mm − 60 mm = 60 mm"]]],["eq","Horizontaler Gelenkabstand",[["seq","x = ",["root",["seq",["sup","L","2"]," − ",["sup","h","2"]]]],["seq",["sub","x","1"]," = ",["root",["seq",["sup","180","2"]," − ",["sup","60","2"]]]," mm = 169,71 mm"],["seq",["sub","x","2"]," = ",["root",["seq",["sup","180","2"]," − ",["sup","120","2"]]]," mm = 134,16 mm"]]],["eq","Benötigter horizontaler Weg (ungerundet berechnet)",[["seq","s = ",["sub","x","1"]," − ",["sub","x","2"]," ≈ 35,54 mm"]]],["p","Der vorhandene Zylinderhub von 50 mm reicht für dieses vereinfachte Modell aus, sofern der Antrieb den horizontalen Gelenkweg direkt erzeugt. Die tatsächlichen Antriebsgelenkabstände in beiden Endlagen sind in Inventor zu kontrollieren."]],[["h","5.2 Erforderliche Antriebskraft"],["p","Die erforderliche Antriebskraft hängt von der Nutzlast, dem Eigengewicht der bewegten Teile und der Stellung der Schere ab. Im vereinfachten Modell mit horizontaler Anlenkung ist der Kraftbedarf bei der kleinsten Gelenkhöhe am größten."],["eq","Gewichtskraft der Mindestnutzlast",[["seq",["sub","F","G"]," = m · g = 1 kg · 9,81 ",["frac","m",["sup","s","2"]]," = 9,81 N"]]],["eq","Ideale Antriebskraft bei 1 kg Nutzlast",[["seq",["sub","F","A"]," = ",["sub","F","G"]," · ",["frac","x","h"]],["seq",["sub","F","A"]," = 9,81 N · ",["frac","169,71 mm","60 mm"]," ≈ 27,7 N"]]],["p","Die Ergebnisse beziehen sich ausschließlich auf die Nutzlast und gelten nur für das angenommene Modell. Die Eigenmasse, Reibung, tatsächliche Anlenkung und eine geeignete Reserve müssen für die endgültige Antriebsauslegung berücksichtigt werden."],["p","Der vorhandene Linearantrieb hat eine vorläufige Kraftangabe von 188 N. Die Eignung ist anhand der tatsächlichen Konstruktion und der Belastungsprüfung nachzuweisen. Der berechnete Wert von 27,7 N ist kein Tragfähigkeitsnachweis."],["h","5.3 Verfahrzeit"],["eq","Zeit für den vollständigen Zylinderhub",[["seq","t = ",["frac","s","v"]," = ",["frac","50 mm",["frac","5 mm","s"]]," = 10 s"]]],["p","Die Geschwindigkeit von 5 mm/s ist vorläufig. Die tatsächliche Hubzeit des Tisches wird bei der Inbetriebnahme gemessen."]],[["h","5.4 Auswahl der Spannungsversorgung"],["p","Verwendet wird das vorhandene Frecom F18W-120150SPKV mit 12 V DC, 1,5 A und 18 W. Beim Versuch am 09.12.2026 wurden beim Ausfahren gegen manuellen Gegendruck maximal 0,2 A angezeigt. Eine Relaisspule benötigt laut vorliegenden Daten 0,044 A."],["eq","Nennleistung des Netzteils",[["seq","P = U · I = 12 V · 1,5 A = 18 W"]]],["eq","Strombedarf im bisherigen Versuch",[["seq",["sub","I","ges"]," = 0,2 A + 0,044 A = 0,244 A"]]],["eq","Rechnerische Leistungsaufnahme",[["seq","P = U · ",["sub","I","ges"]," = 12 V · 0,244 A ≈ 2,93 W"]]],["eq","Auslastung des Netzteils im Versuch",[["seq","a = ",["frac","0,244 A","1,5 A"]," · 100 % ≈ 16,3 %"]]],["p","Für den bisherigen Versuch steht ausreichend Nennstrom zur Verfügung. Die Messung stellt jedoch keinen Nachweis des Blockier- oder Anlaufstroms dar. Der Strombedarf unter realer Tischlast ist noch zu messen."],["h","5.5 Elektrischer Anschluss"],["p","Die Versorgung erfolgt über eine Goobay 11639 DC-Einbaubuchse. Steckermaß, Polarität, Belastbarkeit und Einbautiefe sind zu kontrollieren. Die Schaltung wird in einem Haupt- und einem Steuerstromkreis dokumentiert. Die Relais werden für die Motorumpolung verwendet."]],[["h","6. Materialbedarf und Kosten"],["table",[0.48,0.52],[["Bauteil","Beschaffungsstand"],["Linearantrieb Jvnvlki","Vorhanden · 34,27 €"],["Kugellager MR105ZZ (10 Stück)","Vorhanden · 8,29 € Richtpreis"],["Filament schwarz/mattgelb/gelb","Vorhanden · Verbrauchskosten offen"],["Gewindeeinsätze","Vorhanden · anteilig in Kleinteilepauschale"],["Netzteil Frecom","Privat vorhanden · 0 €"],["Schneider XB5: AUF, AB, Not-Aus","Firmenbeschaffung · Nettopreis offen"],["2 × Schneider ZBE102","Firmenbeschaffung · Nettopreis offen"],["Goobay DC-Einbaubuchse","Ausgewählt · Nettopreis offen"],["Relais, Leitung, Verschraubung","Bereitstellung durch Lehrer"],["Diverse Kleinteile","Pauschalbetrag offen"]]],["p","Firmenteile werden zum Nettopreis verrechnet. Schrauben, Gewindeeinsätze und weitere bereitgestellte Kleinteile werden anteilig bzw. pauschal berücksichtigt."],["p","Der bisher bekannte Planbetrag beträgt 42,56 € (einschließlich Richtpreis der Kugellager). Vom Materialbudget bleiben damit vorläufig 77,44 € übrig. Maßgeblich für die aktuelle Kalkulation ist die fortgeschriebene Stückliste."]],[["h","7. Projektablauf und Dokumentation"],["table",[0.35,0.65],[["Zeitraum","Arbeitsschritt"],["Bis 11.12.2026","Bauteilbeschaffung, technische Berechnungen, Schaltplan"],["14.–23.12.2026","CAD-Detailanpassungen und Fertigung geprüfter Druckteile"],["07.–15.01.2027","Lieferpuffer, Fertigung und mechanische Montage"],["18.–29.01.2027","Verdrahtung, Funktions- und Belastungsprüfung"],["01.–05.02.2027","Projektmappe, Kalkulation, Abnahme und Präsentation"]]],["p","Die Arbeitszeit und die Materialkosten werden laufend im Projektportal erfasst. Zur Projektdokumentation gehören die CAD-Zeichnungen, Stromlaufpläne, Berechnungen, Stückliste, Kalkulation und Prüfergebnisse."],["h","8. Prüfung und Abnahme"],["table",[0.44,0.56],[["Prüfpunkt","Anforderung"],["Mechanische Montage","Freie Bewegung, sicher befestigte Gelenke, stabile Konstruktion"],["Elektrische Funktion","AUF / AB, Verriegelung, Not-Aus und interne Endabschaltung prüfen"],["Hubweg","Mindestens 50 mm vertikaler Tischhub"],["Nutzlast","Mindestens 1 kg sicher anheben und absenken"],["Messwerte","Stromaufnahme, Anlaufstrom und Verfahrzeit dokumentieren"]]],["p","Die Prüfung erfolgt anhand der Checkliste im Projektportal. Die Freigabe zur Inbetriebnahme erfolgt nach erfolgreicher Funktions-, Sicherheits- und Belastungsprüfung in Abstimmung mit der Lehrkraft."]]];
-const fileName='Pflichtenheft_Scherenhubtisch_V28';
+const pages=[
+ [
+  [
+   "title",
+   "Pflichtenheft"
+  ],
+  [
+   "sub",
+   "Elektrischer Scherenhubtisch"
+  ],
+  [
+   "meta",
+   "Fachberufsschule Villach 1 · Mechatronik"
+  ],
+  [
+   "meta",
+   "Projektzeitraum: 25.11.2026 bis 05.02.2027"
+  ],
+  [
+   "h",
+   "1. Aufgabenstellung und Projektziel"
+  ],
+  [
+   "p",
+   "Das Ziel ist die Planung, Konstruktion, Fertigung und Inbetriebnahme eines elektrisch betriebenen Scherenhubtisches. Die Art des Antriebs ist frei wählbar. Der benötigte Hubweg und die Antriebskraft sind zu berechnen, um einen geeigneten Antrieb auszuwählen."
+  ],
+  [
+   "table",
+   [
+    0.53,
+    0.47
+   ],
+   [
+    [
+     "Anforderung",
+     "Vorgabe"
+    ],
+    [
+     "Mindestnutzlast",
+     "1 kg"
+    ],
+    [
+     "Vertikaler Mindesthub",
+     "50 mm"
+    ],
+    [
+     "Materialbudget",
+     "120 € (40 € pro Person)"
+    ]
+   ]
+  ],
+  [
+   "h",
+   "2. Gewählte technische Umsetzung"
+  ],
+  [
+   "p",
+   "Der Hubtisch besteht aus einer Grund- und einer Tischplatte, zwei Scherenpaaren, Gelenken und Führungen. Als Antrieb wurde ein 12-V-Gleichstrom-Linearantrieb gewählt, der waagerecht auf der Grundplatte montiert wird. Die Konstruktion erfolgt in Autodesk Inventor; die mechanischen Bauteile werden überwiegend im 3D-Druck hergestellt."
+  ],
+  [
+   "table",
+   [
+    0.46,
+    0.54
+   ],
+   [
+    [
+     "Bauteil",
+     "Gewählte Ausführung"
+    ],
+    [
+     "Grund- und Tischplatte",
+     "230 × 180 mm"
+    ],
+    [
+     "Scherenarme / Achsabstand",
+     "200 × 20 mm / 180 mm"
+    ],
+    [
+     "Führungsrollen",
+     "MR105ZZ, 5 × 10 × 4 mm"
+    ],
+    [
+     "Linearantrieb",
+     "Jvnvlki, 12 V DC, 50 mm Hub"
+    ],
+    [
+     "Netzteil",
+     "Frecom, 12 V DC / 1,5 A"
+    ]
+   ]
+  ]
+ ],
+ [
+  [
+   "h",
+   "3. Funktion und Bedienung"
+  ],
+  [
+   "p",
+   "Der Linearantrieb verändert die Stellung der Scherenarme und hebt oder senkt dadurch die Tischplatte. Zwei Relais kehren die Polarität des Gleichstrommotors um. Die Steuerung erfolgt im Tippbetrieb über ein kabelgebundenes Handbediengerät."
+  ],
+  [
+   "table",
+   [
+    0.38,
+    0.62
+   ],
+   [
+    [
+     "Bedienelement",
+     "Funktion"
+    ],
+    [
+     "AUF (weiß)",
+     "Tisch anheben, solange der Taster betätigt wird."
+    ],
+    [
+     "AB (schwarz)",
+     "Tisch absenken, solange der Taster betätigt wird."
+    ],
+    [
+     "Not-Aus (rot)",
+     "Bewegung im Notfall unterbrechen; Entriegelung mit Schlüssel."
+    ]
+   ]
+  ],
+  [
+   "p",
+   "Die Taster und Relais werden gegenseitig elektrisch verriegelt, damit nicht beide Bewegungsrichtungen gleichzeitig angesteuert werden. Die Endabschaltung erfolgt durch die im Linearantrieb integrierten Endschalter."
+  ],
+  [
+   "h",
+   "3.1 Handbediengerät und Steuerung"
+  ],
+  [
+   "table",
+   [
+    0.4,
+    0.6
+   ],
+   [
+    [
+     "Merkmal",
+     "Ausführung"
+    ],
+    [
+     "Gehäuse",
+     "180 × 70 × 70 mm, ABS, zweiteilig"
+    ],
+    [
+     "Wand / Frontplatte",
+     "Je 3 mm; Frontplatte verschraubt"
+    ],
+    [
+     "Bedienelemente",
+     "Schneider XB5; AUF/AB "
+    ],
+    [
+     "Relais",
+     "2 × Panasonic JW2SN-DC12V"
+    ],
+    [
+     "Frontbohrungen",
+     "3 × Ø 22,5 mm; Maßkette 35/55/55/35 mm"
+    ],
+    [
+     "Steuerleitung",
+     "4 × 1 mm², ca. 2 m; M12-Kabelverschraubung"
+    ]
+   ]
+  ],
+  [
+   "h",
+   "4. Sicherheitsanforderungen"
+  ],
+  [
+   "point",
+   "Mechanik",
+   "Gegenverriegelung der Fahrtrichtungen durch Relais und Taster"
+  ],
+  [
+   "point",
+   "Elektrik",
+   "Not-Aus mit Schlüsselentriegelung, eine separate Sicherung ist nicht vorgesehen."
+  ],
+  [
+   "point",
+   "Endlagen",
+   "Die interne Endabschaltung des Motors wird als Endanschlag verwendet. Separate Endschalter sind nicht vorgesehen."
+  ]
+ ],
+ [
+  [
+   "h",
+   "5. Technische Auslegung"
+  ],
+  [
+   "h",
+   "5.1 Erforderlicher Hubweg des Linearantriebs"
+  ],
+  [
+   "p",
+   "Der Achsabstand eines Scherenarms beträgt L = 180 mm. Für die Rechnung nehmen wir unten einen senkrechten Abstand der Gelenkachsen von h₁ = 60 mm an. Dieses Maß ist in Inventor zu prüfen. Es beschreibt den Abstand der Achsen, nicht die Gesamthöhe des Tisches."
+  ],
+  [
+   "eq",
+   "Gelenkhöhe bei 50 mm Mindesthub und 60 mm Zielhub",
+   [
+    "h₂ = 60 mm + 50 mm = 110 mm      bzw.      h₃ = 60 mm + 60 mm = 120 mm"
+   ]
+  ],
+  [
+   "eq",
+   "Waagrechter Abstand x der beiden Gelenke eines Scherenarms",
+   [
+    [
+     "seq",
+     "x = ",
+     [
+      "root",
+      "L² − h²"
+     ],
+     "       →       x₁ = ",
+     [
+      "root",
+      "(180 mm)² − (60 mm)²"
+     ],
+     " ≈ 169,71 mm"
+    ],
+    [
+     "seq",
+     "x₂ = ",
+     [
+      "root",
+      "(180 mm)² − (110 mm)²"
+     ],
+     " ≈ 142,48 mm"
+    ],
+    [
+     "seq",
+     "x₃ = ",
+     [
+      "root",
+      "(180 mm)² − (120 mm)²"
+     ],
+     " ≈ 134,16 mm"
+    ]
+   ]
+  ],
+  [
+   "eq",
+   "Antriebsweg bei direkter horizontaler Anlenkung (1:1)",
+   [
+    [
+     "seq",
+     [
+      "sub",
+      "s",
+      "min"
+     ],
+     " = x₁ − x₂ ≈ 27,23 mm          ",
+     [
+      "sub",
+      "s",
+      "Ziel"
+     ],
+     " = x₁ − x₃ ≈ 35,54 mm"
+    ]
+   ]
+  ],
+  [
+   "eq",
+   "Tischhub bei vollständigem Antriebsweg von 50 mm",
+   [
+    [
+     "seq",
+     "Δh = ",
+     [
+      "root",
+      "L² − (x₁ − 50 mm)²"
+     ],
+     " − h₁ ≈ 74,43 mm"
+    ]
+   ]
+  ],
+  [
+   "p",
+   "Für 60 mm Tischhub genügen im Modell 35,54 mm Antriebsweg. Der Antrieb schaltet jedoch erst in der Endlage ab. Daher ist in Inventor zu prüfen, ob die Schere über den gesamten Weg von 50 mm frei durch die Schlitze der Motorabdeckung läuft und die Führungen ausreichend lang sind."
+  ],
+  [
+   "h",
+   "5.2 Erforderliche Antriebskraft beim Anheben"
+  ],
+  [
+   "p",
+   "Die größte Kraft wird beim Anfahren aus der unteren Stellung benötigt. Die Rechnung gilt für die gesamte mittig aufliegende Nutzlast von 1 kg und einen gemeinsamen Antrieb beider Scherenpaare."
+  ],
+  [
+   "eq",
+   "Gewichtskraft der Nutzlast",
+   [
+    [
+     "seq",
+     [
+      "sub",
+      "F",
+      "G"
+     ],
+     " = m · g = 1 kg · 9,81 m/s² = 9,81 N"
+    ]
+   ]
+  ],
+  [
+   "eq",
+   "Ideale horizontale Antriebskraft in der unteren Stellung",
+   [
+    [
+     "seq",
+     [
+      "sub",
+      "F",
+      "A"
+     ],
+     " = ",
+     [
+      "sub",
+      "F",
+      "G"
+     ],
+     " · ",
+     [
+      "frac",
+      "x₁",
+      "h₁"
+     ],
+     " = 9,81 N · ",
+     [
+      "frac",
+      "169,71 mm",
+      "60 mm"
+     ],
+     " ≈ 27,75 N"
+    ]
+   ]
+  ],
+  [
+   "p",
+   "Die 27,75 N gelten nur für die Nutzlast. Eine kleinere Anfangshöhe erhöht den Kraftbedarf. Für den Vergleich mit der vorläufigen Antriebsangabe von 188 N sind die tatsächliche Anlenkung, das Gewicht der bewegten Teile und die Reibung zu berücksichtigen."
+  ]
+ ],
+ [
+  [
+   "h",
+   "5.3 Verfahrzeit"
+  ],
+  [
+   "eq",
+   "Zeit für den vollständigen Zylinderhub",
+   [
+    [
+     "seq",
+     "t = ",
+     [
+      "frac",
+      "s",
+      "v"
+     ],
+     " = ",
+     [
+      "frac",
+      "50 mm",
+      "5mm/s"
+     ],
+     " = 10 s"
+    ]
+   ]
+  ],
+  [
+   "h",
+   "5.4 Auswahl der Spannungsversorgung"
+  ],
+  [
+   "p",
+   "Verwendet wird das vorhandene Frecom F18W-120150SPKV mit 12 V DC, 1,5 A und 18 W. Laut Hersteller besitzt der Linearantrieb eine Leistung von 5 W und einen Blockierstrom von 0,5 A. Beim eigenen Versuch am 09.12.2026 wurden beim Ausfahren gegen manuellen Gegendruck maximal 0,2 A gemessen. Eine Relaisspule benötigt 0,044 A."
+  ],
+  [
+   "eq",
+   "Nennleistung des Netzteils",
+   [
+    "P = U · I = 12 V · 1,5 A = 18 W"
+   ]
+  ],
+  [
+   "eq",
+   "Maximaler rechnerischer Strombedarf",
+   [
+    [
+     "seq",
+     [
+      "sub",
+      "I",
+      "ges"
+     ],
+     " = 0,5 A + 0,044 A = 0,544 A"
+    ]
+   ]
+  ],
+  [
+   "eq",
+   "Rechnerische Leistungsaufnahme",
+   [
+    [
+     "seq",
+     "P = U · ",
+     [
+      "sub",
+      "I",
+      "ges"
+     ],
+     " = 12 V · 0,544 A ≈ 6,53 W"
+    ]
+   ]
+  ],
+  [
+   "eq",
+   "Maximale rechnerische Auslastung des Netzteils",
+   [
+    [
+     "seq",
+     "a = ",
+     [
+      "frac",
+      "0,544 A",
+      "1,5 A"
+     ],
+     " · 100 % ≈ 36,3 %"
+    ]
+   ]
+  ],
+  [
+   "eq",
+   "Leistungsreserve",
+   [
+    [
+     "seq",
+     [
+      "sub",
+      "P",
+      "R"
+     ],
+     "=18 W-6,53 W=11,47 W"
+    ]
+   ]
+  ],
+  [
+   "p",
+   "Das vorhandene Netzteil ist mit einer Leistungsreserve von rund 63,7 % ausreichend dimensioniert. Dies wurde zusätzlich vom Hersteller des Linearantriebs bestätigt."
+  ]
+ ],
+ [
+  [
+   "h",
+   "6. Materialbedarf und Kosten"
+  ],
+  [
+   "table",
+   [
+    0.45,
+    0.55
+   ],
+   [
+    [
+     "Bauteil",
+     "Beschaffungsstand"
+    ],
+    [
+     "Linearantrieb Jvnvlki",
+     "Vorhanden "
+    ],
+    [
+     "Kugellager MR105ZZ (10 Stück)",
+     "Vorhanden"
+    ],
+    [
+     "Filament schwarz/orange/gelb",
+     "Vorhanden"
+    ],
+    [
+     "Gewindeeinsätze",
+     "Vorhanden"
+    ],
+    [
+     "Netzteil Frecom",
+     "Privat vorhanden"
+    ],
+    [
+     "Schneider XB5: AUF, AB, Not-Aus",
+     "Firmenbeschaffung "
+    ],
+    [
+     "2 × Schneider ZBE102",
+     "Firmenbeschaffung "
+    ],
+    [
+     "Goobay DC-Einbaubuchse",
+     "Firmenbeschaffung"
+    ],
+    [
+     "Relais, Leitung, Verschraubung",
+     "Vorhanden"
+    ],
+    [
+     "Diverse Kleinteile",
+     "Vorhanden / Firmenbeschaffung"
+    ]
+   ]
+  ],
+  [
+   "h",
+   "7. Projektablauf und Dokumentation"
+  ],
+  [
+   "table",
+   [
+    0.29,
+    0.71
+   ],
+   [
+    [
+     "Zeitraum",
+     "Arbeitsschritt"
+    ],
+    [
+     "25.11.–04.12.2026",
+     "Projektplanung und Konzeptentwicklung"
+    ],
+    [
+     "07.–15.12.2026",
+     "Technische Berechnungen, CAD-Konstruktion, Schaltplanerstellung und Bauteilbeschaffung"
+    ],
+    [
+     "16.–23.12.2026",
+     "Letzte konstruktive Anpassungen und Beginn der Fertigung mittels 3D-Druck"
+    ],
+    [
+     "07.–15.01.2027",
+     "Abschluss der Fertigung und mechanische Montage"
+    ],
+    [
+     "18.–22.01.2027",
+     "Aufbau und Verdrahtung der elektrischen Steuerung"
+    ],
+    [
+     "25.–29.01.2027",
+     "Inbetriebnahme, Funktionsprüfung und gegebenenfalls Nachbesserungen"
+    ],
+    [
+     "01.–05.02.2027",
+     "Fertigstellung der Projektdokumentation und Abnahme "
+    ]
+   ]
+  ]
+ ]
+];
 function tableData(block){if(block[0]==='table')return {widths:block[1],rows:block[2],gantt:false};return {widths:[.4,...Array(9).fill(.6/9)],rows:[['Tätigkeit',...Array.from({length:9},(_,i)=>String(i+1))],...block[1].map(([n,s,e])=>[n,...Array.from({length:9},(_,i)=>i+1>=s&&i+1<=e?'■':'')])],gantt:true}}
 function node(tag,cls,content){const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e}
 function mathNode(v){const ns='http://www.w3.org/1998/Math/MathML',make=k=>document.createElementNS(ns,k);if(typeof v==='string'){const e=make('mtext');e.textContent=v;return e}const [k,...a]=v,e=make(({seq:'mrow',sub:'msub',sup:'msup',frac:'mfrac',root:'msqrt'})[k]);a.forEach(x=>e.append(mathNode(x)));return e}
 function mathBlock(b){const box=node('div','pf-equation');box.append(node('div','pf-equation-label',b[1]));for(const e of b[2]){const m=document.createElementNS('http://www.w3.org/1998/Math/MathML','math');m.setAttribute('display','block');m.append(mathNode(e));const line=node('div','pf-formula-line');line.append(m);box.append(line)}return box}
-function omml(v){if(typeof v==='string')return '<m:r><m:t xml:space="preserve">'+xml(v)+'</m:t></m:r>';const [k,...a]=v;if(k==='seq')return a.map(omml).join('');if(k==='sub'||k==='sup'){const tag=k==='sub'?'sSub':'sSup',slot=k==='sub'?'sub':'sup';return '<m:'+tag+'><m:e>'+omml(a[0])+'</m:e><m:'+slot+'>'+omml(a[1])+'</m:'+slot+'></m:'+tag+'>'}if(k==='frac')return '<m:f><m:num>'+omml(a[0])+'</m:num><m:den>'+omml(a[1])+'</m:den></m:f>';if(k==='root')return '<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>'+omml(a[0])+'</m:e></m:rad>';throw Error('Unknown math node')}
-function wordMath(b){return para(run(b[1],{size:20,bold:true,color:'415B6E'}),{before:120,after:80,keep:true})+b[2].map(e=>'<w:p><w:pPr><w:spacing w:before="40" w:after="100"/><w:jc w:val="left"/></w:pPr><m:oMath>'+omml(e)+'</m:oMath></w:p>').join('')}
 function renderDocument(){const parent=document.getElementById('pf-document');parent.replaceChildren(...pages.map((blocks,i)=>{const a=node('article','pf-page');a.append(node('p','pf-header','FBS Villach 1 | Mechatronik'));for(const b of blocks){const type=b[0];if(type==='table'||type==='gantt'){const d=tableData(b),t=node('table','pf-table'+(d.gantt?' pf-gantt':'')),col=node('colgroup');for(const w of d.widths){const c=node('col');c.style.width=(w*100)+'%';col.append(c)}t.append(col);const head=node('thead'),body=node('tbody');d.rows.forEach((row,k)=>{const tr=node('tr');row.forEach((s,j)=>{const bar=d.gantt&&k>0&&j>0&&s==='■';const c=node(k?'td':'th',bar?'pf-bar':'',bar?'':s);if(!k)c.scope='col';if(bar)c.setAttribute('aria-label','Geplant');tr.append(c)});(k?body:head).append(tr)});t.append(head,body);a.append(t)}else if(type==='eq'){a.append(mathBlock(b))}else if(type==='point'){const p=node('p','pf-point');p.append(node('strong','',b[1]+' – '),document.createTextNode(b[2]));a.append(p)}else a.append(node(type==='title'?'h2':type==='h'?'h3':'p',type==='sub'?'pf-sub':type==='meta'?'pf-meta':'',b[1]))}a.append(node('p','pf-footer','Scherenhubtisch | Seite '+(i+1)));return a}))}
-const utf8=s=>{const out=[];for(const c of s){const n=c.codePointAt(0);if(n<128)out.push(n);else if(n<2048)out.push(192|(n>>6),128|(n&63));else if(n<65536)out.push(224|(n>>12),128|((n>>6)&63),128|(n&63));else out.push(240|(n>>18),128|((n>>12)&63),128|((n>>6)&63),128|(n&63))}return Uint8Array.from(out)};
-function concat(parts){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out}
-function words16(...n){return Uint8Array.from(n.flatMap(v=>[v&255,(v>>>8)&255]))}function words32(...n){return Uint8Array.from(n.flatMap(v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]))}
-function crc32(bytes){let c=0xffffffff;for(const x of bytes){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^0xffffffff)>>>0}
-function zipStore(files){let offset=0;const local=[],central=[];for(const [name,content] of Object.entries(files)){const n=utf8(name),data=utf8(content),crc=crc32(data);const a=concat([words32(0x04034b50),words16(20,0x0800,0,0,0x5d82),words32(crc,data.length,data.length),words16(n.length,0),n,data]);const b=concat([words32(0x02014b50),words16(20,20,0x0800,0,0,0x5d82),words32(crc,data.length,data.length),words16(n.length,0,0,0,0),words32(0,offset),n]);local.push(a);central.push(b);offset+=a.length}const dir=concat(central);return concat([...local,dir,words32(0x06054b50),words16(0,0,central.length,central.length),words32(dir.length,offset),words16(0)])}
-const xml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-function run(s,opts={}){return '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>'+(opts.bold?'<w:b/>':'')+'<w:color w:val="'+(opts.color||'20303F')+'"/><w:sz w:val="'+(opts.size||20)+'"/></w:rPr><w:t xml:space="preserve">'+xml(s)+'</w:t></w:r>'}
-function para(content,opts={}){return '<w:p><w:pPr><w:spacing w:before="'+(opts.before||0)+'" w:after="'+(opts.after??125)+'" w:line="270" w:lineRule="auto"/>'+(opts.align?'<w:jc w:val="'+opts.align+'"/>':'')+(opts.keep?'<w:keepNext/>':'')+'</w:pPr>'+content+'</w:p>'}
-function wordTable(d){const w=d.widths.map(x=>Math.round(x*9850));return '<w:tbl><w:tblPr><w:tblW w:w="9850" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="D5DFE6"/>').join('')+'</w:tblBorders><w:tblCellMar><w:top w:w="65" w:type="dxa"/><w:left w:w="75" w:type="dxa"/><w:bottom w:w="65" w:type="dxa"/><w:right w:w="75" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+w.map(x=>'<w:gridCol w:w="'+x+'"/>').join('')+'</w:tblGrid>'+d.rows.map((row,i)=>'<w:tr><w:trPr><w:cantSplit/>'+(i===0?'<w:tblHeader/>':'')+'</w:trPr>'+row.map((s,j)=>{const bar=d.gantt&&i>0&&j>0&&s==='■';const fill=i===0?'203D52':bar?'89A9BE':i%2===0?'F6F8F9':'FFFFFF';return '<w:tc><w:tcPr><w:tcW w:w="'+w[j]+'" w:type="dxa"/><w:shd w:val="clear" w:fill="'+fill+'"/></w:tcPr>'+para(run(bar?'':s,{size:19,bold:i===0,color:i===0?'FFFFFF':'20303F'}),{after:0,align:d.gantt&&j>0?'center':undefined})+'</w:tc>'}).join('')+'</w:tr>').join('')+'</w:tbl>'+para('',{after:15})}
-function docxBytes(){let body='';pages.forEach((blocks,i)=>{if(i)body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';body+=para(run('FBS Villach 1 | Mechatronik',{size:17,color:'627584'}),{align:'right',after:100});for(const b of blocks){const k=b[0];if(k==='table'||k==='gantt')body+=wordTable(tableData(b));else if(k==='eq')body+=wordMath(b);else if(k==='point')body+=para(run(b[1]+' – ',{bold:true})+run(b[2]),{after:65});else{const size=k==='title'?42:k==='sub'?28:k==='h'?25:k==='meta'?18:20;body+=para(run(b[1],{size,bold:['title','sub','h'].includes(k),color:k==='h'||k==='title'?'203D52':'20303F'}),{before:k==='h'?150:0,after:k==='title'?30:k==='h'?85:125,keep:k==='h'})}}body+=para(run('Scherenhubtisch | Seite '+(i+1),{size:17,color:'627584'}),{align:'right',before:75,after:0})});const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="980" w:right="1028" w:bottom="980" w:left="1028" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>';return zipStore({'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>','_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>','word/document.xml':doc})}
-function pdfEscape(s){const map={'€':128,'−':45,'ₖ':107,'α':97,'η':104,'Ω':87,'–':150,'—':151,'„':132,'“':147,'”':148,'’':146};let result='';for(const c of s){const n=map[c]??c.codePointAt(0);if(n>255){result+='?';continue}if(n>126||n<32)result+='\\'+n.toString(8).padStart(3,'0');else result+='\\()'.includes(c)?'\\'+c:c}return result}
-function width(s,size){let w=0;for(const c of s){w+=/^[ilI.,:;!' |]$/.test(c)?0.29:/^[MW@%]$/.test(c)?0.94:/^[A-ZÄÖÜ]$/.test(c)?0.73:/^[mw]$/.test(c)?0.84:/^[0-9]$/.test(c)?0.57:0.59}return w*size}
-function wrap(s,size,max){const lines=[];let line='';for(const word of s.split(/\s+/)){const n=line?line+' '+word:word;if(line&&width(n,size)>max){lines.push(line);line=word}else line=n}if(line||!lines.length)lines.push(line);return lines}
-function formulaBox(v,size,text,line){
- if(typeof v==='string'){
-  const parts=[...v].map(c=>{const symbols={'α':'a','η':'h','ρ':'r','π':'p','σ':'s','Ω':'W','Δ':'D'},symbol=symbols[c],s=symbol||({'−':'-','ₖ':'k'}[c]||c),w=symbol?size*.67:width(s,size);return {s,symbol,w}});
-  return {w:parts.reduce((a,b)=>a+b.w,0),up:size*.82,down:size*.23,draw(x,y){for(const p of parts){text(p.s,x,y,size,false,'20303F',p.symbol?'F3':null);x+=p.w}}};
- }
- const [k,...a]=v;
- if(k==='seq'){const b=a.map(v=>formulaBox(v,size,text,line));return {w:b.reduce((n,x)=>n+x.w,0),up:Math.max(...b.map(x=>x.up),0),down:Math.max(...b.map(x=>x.down),0),draw(x,y){for(const t of b){t.draw(x,y);x+=t.w}}}}
- if(k==='sub'||k==='sup'){const b=formulaBox(a[0],size,text,line),s=formulaBox(a[1],size*.68,text,line),dy=k==='sub'?-size*.25:size*.48;return {w:b.w+s.w,up:Math.max(b.up,dy+s.up),down:Math.max(b.down,s.down-dy),draw(x,y){b.draw(x,y);s.draw(x+b.w,y+dy)}}}
- if(k==='frac'){const n=formulaBox(a[0],size*.9,text,line),d=formulaBox(a[1],size*.9,text,line),w=Math.max(n.w,d.w)+8,bar=size*.24,ny=bar+3+n.down,dy=bar-3-d.up;return {w,up:ny+n.up,down:d.down-dy,draw(x,y){n.draw(x+(w-n.w)/2,y+ny);line(x+1,y+bar,x+w-1,y+bar);d.draw(x+(w-d.w)/2,y+dy)}}}
- if(k==='root'){const b=formulaBox(a[0],size,text,line),pad=size*.85,top=b.up+3;return {w:b.w+pad+2,up:top,down:b.down+1,draw(x,y){line(x,y+size*.1,x+pad*.26,y+size*.1);line(x+pad*.26,y+size*.1,x+pad*.48,y-b.down);line(x+pad*.48,y-b.down,x+pad,y+top);line(x+pad,y+top,x+pad+b.w+2,y+top);b.draw(x+pad+1,y)}}}
- throw Error('Unknown formula node')
-}
-function pdfStreams(){return pages.map((blocks,i)=>{let y=789,ops=[];const x=43,W=509;const color=(hex)=>[0,2,4].map(k=>(parseInt(hex.slice(k,k+2),16)/255).toFixed(3)).join(' ');const text=(s,xx,yy,size,bold=false,hex='20303F',font=null)=>ops.push('BT /'+(font||(bold?'F2':'F1'))+' '+size+' Tf '+color(hex)+' rg 1 0 0 1 '+xx.toFixed(2)+' '+yy.toFixed(2)+' Tm ('+pdfEscape(s)+') Tj ET');const rect=(xx,yy,w,h,fill)=>ops.push(color(fill)+' rg '+xx.toFixed(2)+' '+yy.toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re f 0.83 0.87 0.90 RG 0.4 w '+xx.toFixed(2)+' '+yy.toFixed(2)+' '+w.toFixed(2)+' '+h.toFixed(2)+' re S');text('FBS Villach 1 | Mechatronik',x,807,9,false,'627584');ops.push('0.83 0.87 0.90 RG 0.5 w 43 800 m 552 800 l S');
-for(const b of blocks){const k=b[0];if(k==='eq'){y-=7;text(b[1],x,y-11,11,true,'415B6E');y-=24;const line=(x1,y1,x2,y2)=>ops.push('0.16 0.23 0.30 RG 0.65 w '+[x1,y1].map(n=>n.toFixed(2)).join(' ')+' m '+[x2,y2].map(n=>n.toFixed(2)).join(' ')+' l S');for(const e of b[2]){let box=formulaBox(e,12,text,line);if(box.w>W-12)box=formulaBox(e,12*(W-12)/box.w,text,line);box.draw(x+7,y-box.up);y-=box.up+box.down+12}y-=3}else if(k==='table'||k==='gantt'){const d=tableData(b);const ws=d.widths.map(v=>v*W);const sz=k==='gantt'?9:10;d.rows.forEach((row,r)=>{const lines=row.map((v,j)=>wrap(v==='■'?'':v,sz,Math.max(8,ws[j]-12)));const rh=Math.max(...lines.map(a=>a.length))*(sz+3.0)+10;let cx=x;row.forEach((v,j)=>{const bar=d.gantt&&r>0&&j>0&&v==='■';rect(cx,y-rh,ws[j],rh,r===0?'203D52':bar?'89A9BE':r%2===0?'F6F8F9':'FFFFFF');lines[j].forEach((line,l)=>text(line,d.gantt&&j>0?cx+Math.max(3,(ws[j]-width(line,sz))/2):cx+5,y-6-sz-l*(sz+3),sz,r===0,r===0?'FFFFFF':'20303F'));cx+=ws[j]});y-=rh});y-=8}else{const s=k==='point'?b[1]+' – '+b[2]:b[1];const size=k==='title'?22:k==='sub'?15:k==='h'?14:k==='meta'?10:11;const bold=['title','sub','h'].includes(k);if(k==='h')y-=9;for(const l of wrap(s,size,W-6)){text(l,x,y-size,size,bold,bold?'203D52':'20303F');y-=size+4}y-=k==='h'?5:k==='point'?8:9}}
-if(y<52)throw Error('Pflichtenheft-Seite '+(i+1)+' zu lang: '+y);ops.push('0.83 0.87 0.90 RG 0.5 w 43 43 m 552 43 l S');text('Scherenhubtisch | Seite '+(i+1),x,31,9,false,'627584');return {stream:ops.join('\n'),bottom:y}})}
-function pdfBytes(){const streams=pdfStreams();const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count '+streams.length+' /Kids ['+streams.map((_,i)=>(5+i*2)+' 0 R').join(' ')+'] >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];for(const [i,p] of streams.entries()){objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 '+(5+streams.length*2)+' 0 R >> >> /Contents '+(6+i*2)+' 0 R >>');objects.push('<< /Length '+p.stream.length+' >>\nstream\n'+p.stream+'\nendstream')}objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>');let pdf='%PDF-1.4\n',offsets=[0];objects.forEach((o,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return utf8(pdf)}
-function saveFile(bytes,mime,ext){const url=URL.createObjectURL(new Blob([bytes],{type:mime}));const a=node('a');a.href=url;a.download=fileName+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function fitFormulaLines(){
  for(const line of document.querySelectorAll('#pf-document .pf-formula-line')){
   const m=line.firstElementChild;if(!m||!line.clientWidth)continue;
@@ -47,6 +578,17 @@ function fitFormulaLines(){
   m.style.transform=scale<1?'scale('+scale+')':'none';line.style.height=Math.ceil(height*scale)+2+'px';
  }
 }
-function init(){renderDocument();const doc=document.getElementById('pf-document');if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>fitFormulaLines());observer.observe(doc)}window.addEventListener('resize',fitFormulaLines);window.addEventListener('beforeprint',fitFormulaLines);window.addEventListener('afterprint',fitFormulaLines);if(document.fonts?.ready)document.fonts.ready.then(fitFormulaLines);requestAnimationFrame(fitFormulaLines);document.getElementById('pf-pdf').onclick=()=>{try{saveFile(pdfBytes(),'application/pdf','pdf')}catch(e){alert('PDF-Export fehlgeschlagen: '+e.message)}};document.getElementById('pf-word').onclick=()=>{try{saveFile(docxBytes(),'application/vnd.openxmlformats-officedocument.wordprocessingml.document','docx')}catch(e){alert('Word-Export fehlgeschlagen: '+e.message)}};document.getElementById('pf-print').onclick=()=>window.print()}
+function init(){renderDocument();const doc=document.getElementById('pf-document');if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>fitFormulaLines());observer.observe(doc)}window.addEventListener('resize',fitFormulaLines);window.addEventListener('beforeprint',fitFormulaLines);window.addEventListener('afterprint',fitFormulaLines);if(document.fonts?.ready)document.fonts.ready.then(fitFormulaLines);requestAnimationFrame(fitFormulaLines);
+ const base='dokumente/Pflichtenheft_Scherenhubtisch_V29.';
+ for(const [id,extension] of [['pf-pdf','pdf'],['pf-word','docx']]){
+  document.getElementById(id).onclick=()=>{
+   const a=document.createElement('a');
+   a.href=base+extension;
+   a.download='Pflichtenheft_Scherenhubtisch_V29.'+extension;
+   document.body.append(a);a.click();a.remove();
+  }
+ }
+ document.getElementById('pf-print').onclick=()=>window.print()
+}
 init();
 })();
