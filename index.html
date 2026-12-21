@@ -212,9 +212,10 @@ function euro(cents){return (cents/100).toLocaleString('de-AT',{style:'currency'
 // Bei Änderungen der Standard-Stückliste oder Aufgaben PROJECT_DATA_REVISION erhöhen.
  // Vorlagen-IDs stabil halten; neue Aufgaben/Materialien bekommen neue IDs.
 // Neue Versionen mit tools/release.cjs eintragen. Das App-Update liest PORTAL_VERSION direkt aus dieser Datei.
-const PORTAL_VERSION='1.76';
+const PORTAL_VERSION='1.77';
 const PORTAL_RELEASES=[
-  [PORTAL_VERSION, "Grund- und Tischplatte in dunklerem Cobalt Blue Metallic dargestellt. Ansichten, Simulation, App-Symbole, Bedienungsanleitung und Projektübersicht aktualisiert."],
+  [PORTAL_VERSION, "Titel der Projektübersicht in der Suche, Vorschau und den Downloads gekürzt."],
+  ["1.76", "Grund- und Tischplatte in dunklerem Cobalt Blue Metallic dargestellt. Ansichten, Simulation, App-Symbole, Bedienungsanleitung und Projektübersicht aktualisiert."],
   ["1.75", "Grund- und Tischplatte in Cobalt Blue Metallic, CAD-Maße und Kräfte aktualisiert. Pflichtenheft, Bedienungsanleitung und Projektübersicht mit Vorschau, Download und Druck in der Projektdokumentation ergänzt."],
   ["1.74", "Die Übersicht zeigt jetzt alle Versionen und ihre Änderungen."],
   ["1.73", "Nächste Schritte aktualisiert, lange Stücklistennotizen eingeklappt und die Berechnungen im Pflichtenheft ergänzt."],
@@ -642,7 +643,7 @@ function buildIndex(){
    ['Projektmappe','Projektdokumentation · Word · PDF','work-project-tab'],
    ['Pflichtenheft','Anforderungen Auslegung Kräfte Berechnungen CAD Maße Zeitplan Word PDF Drucken','work-spec-tab'],
    ['Bedienungsanleitung','Anleitung Handbuch Bedienung Sicherheit Not-Halt Prüfprotokoll Word PDF Drucken','work-manual-tab'],
-   ['Projektübersicht für den Ausbildner','Kurzinfo Maßübersicht PDF Word Ausbildner','work-brief-tab'],
+   ['Projektübersicht','Kurzinfo Maßübersicht PDF Word','work-brief-tab'],
    ['Kalkulation (Excel)','Kosten, Arbeitszeit und Material · Excel','work-calc-tab'],
    ['Schaltplan','Elektrischer Schaltplan · Relaissteuerung · Stromkreis · PDF','work-circuit-tab']
   ])add('documentation',title,body,{kind:'Dokument',primary:true,tab:id});
@@ -746,4 +747,4 @@ list.addEventListener('keydown',e=>{
  else if(e.key==='Escape'){e.preventDefault();reset();input.focus()}
 });
 })();
-</script><script src="original-templates-v2.js?v=172"></script><script src="school-template-docs-v1.js?v=176"></script><script src="project-documents-current.js?v=176"></script><script src="engineering-tools-v1.js?v=176"></script><script src="team-config.js"></script><script src="worktime-v1.js?v=157"></script><script src="team-v117.js?v=158"></script><script src="simulation-v1.js?v=176"></script><script src="pwa-v1.js?v=160"></script></body></html>
+</script><script src="original-templates-v2.js?v=172"></script><script src="school-template-docs-v1.js?v=176"></script><script src="project-documents-current.js?v=177"></script><script src="engineering-tools-v1.js?v=176"></script><script src="team-config.js"></script><script src="worktime-v1.js?v=157"></script><script src="team-v117.js?v=158"></script><script src="simulation-v1.js?v=176"></script><script src="pwa-v1.js?v=160"></script></body></html>

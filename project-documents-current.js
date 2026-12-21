@@ -54,7 +54,7 @@ function requestSchool(){
  }).catch(err=>{if(seq===schoolSeq&&tab===kind){schoolKey='';status.textContent='Originalvorlage konnte nicht ausgefüllt werden: '+err.message+'. Bitte Reiter erneut öffnen.';schoolButtons(false)}return null}).finally(()=>{if(seq===schoolSeq)schoolPending=null});return schoolPending
 }
 const docs={
- brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 21.12.2026',hint:'Kurzinfo für den Ausbildner mit Modellansicht, Maßen und Fertigungsstand.'},
+ brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 21.12.2026',hint:'Modellansicht, Maße und aktueller Fertigungsstand.'},
  project:{title:'Projektmappe',info:'Schulvorlage mit aktuellen Kosten und Arbeitszeiten',hint:'Offene Kosten sind gekennzeichnet. Die Seitenumbrüche können in Word leicht abweichen.'},
  spec:{title:'Pflichtenheft',count:5,hint:'Anforderungen, CAD-Maße, Kräfte, Stromversorgung und Zeitplan.'},
  manual:{title:'Bedienungsanleitung',count:8,hint:'Entwurf für den Prototyp mit Sicherheitshinweisen und Prüfprotokoll auf Seite 8.'},
@@ -62,7 +62,7 @@ const docs={
  calc:{title:'Kalkulation',info:'Excel-Schulvorlage mit aktuellen Projektdaten',hint:'Preise und Arbeitszeiten stammen aus der Stückliste und dem Arbeitszeitkalender.'}
 };
 const preview=$('work-doc-preview'),statusLine=$('school-doc-status');
-function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=176'}
+function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=177'}
 function downloadStatic(doc,ext){
  const a=node('a');a.href=address(doc,'.'+ext);a.download=(doc.file||doc.title)+'_Scherenhubtisch.'+ext;
  document.body.append(a);a.click();a.remove();
