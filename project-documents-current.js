@@ -62,7 +62,7 @@ const docs={
  calc:{title:'Kalkulation',info:'Excel-Schulvorlage mit aktuellen Projektdaten',hint:'Preise und Arbeitszeiten stammen aus der Stückliste und dem Arbeitszeitkalender.'}
 };
 const preview=$('work-doc-preview'),statusLine=$('school-doc-status');
-function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=175'}
+function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=176'}
 function downloadStatic(doc,ext){
  const a=node('a');a.href=address(doc,'.'+ext);a.download=(doc.file||doc.title)+'_Scherenhubtisch.'+ext;
  document.body.append(a);a.click();a.remove();
