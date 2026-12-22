@@ -33,7 +33,7 @@ function loadCircuit(){
   try{
    const figures=await Promise.all(circuitNames.map(async(name,i)=>{
     const figure=node('figure','circuit-sheet'),img=node('img');
-    img.alt='Blatt '+(i+1)+' – '+name;img.src='dokumente/Schaltplan-'+(i+1)+'.png?v=182';
+    img.alt='Blatt '+(i+1)+' – '+name;img.src='dokumente/Schaltplan-'+(i+1)+'.png?v=185';
     await img.decode();figure.append(node('figcaption','no-print',img.alt),zoomable(img));return figure
    }));
    target.replaceChildren(...figures);circuitReady=true;status.classList.add('hidden');
@@ -57,15 +57,15 @@ function requestSchool(){
  }).catch(err=>{if(seq===schoolSeq&&tab===kind){schoolKey='';status.textContent='Originalvorlage konnte nicht ausgefüllt werden: '+err.message+'. Bitte Reiter erneut öffnen.';schoolButtons(false)}return null}).finally(()=>{if(seq===schoolSeq)schoolPending=null});return schoolPending
 }
 const docs={
- brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 22.12.2026',hint:'Modellansicht, Maße und aktueller Fertigungsstand.'},
- project:{title:'Projektmappe',info:'Arbeitsfassung · 12 Seiten · 22.12.2026',hint:'Arbeitszeit und Preise werden automatisch übernommen. Filamentverbrauch (g) und Maschinenstunden (h) bleiben auf Seite 9 zum Nachtragen frei.'},
+ brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 22.12.2026',hint:'CAD abgeschlossen · 3D-Druck und mechanische Teilmontage laufen.'},
+ project:{title:'Projektmappe',info:'Arbeitsfassung · 12 Seiten · 22.12.2026',hint:'Arbeitszeit und Preise werden automatisch übernommen. Auf Seite 9 sind für X2D und A1 je eine Zeile für Druckzeit (h) und Filamentverbrauch (g) zum Nachtragen vorgesehen.'},
  spec:{title:'Pflichtenheft',info:'5 Seiten · 22.12.2026',count:5,hint:'Anforderungen, CAD-Maße, Kräfte, Stromversorgung und Zeitplan.'},
  manual:{title:'Bedienungsanleitung',count:8,hint:'Entwurf für den Prototyp mit Sicherheitshinweisen und Prüfprotokoll auf Seite 8.'},
  circuit:{title:'Schaltplan',info:'3 Seiten · 14.12.2026 · Paul Wohlesser',hint:'Steuerstromkreis, Hauptstromkreis und Klemmenplan im Original.'},
  calc:{title:'Kalkulation',info:'Excel-Schulvorlage mit aktuellen Projektdaten',hint:'Preise und Arbeitszeiten stammen aus der Stückliste und dem Arbeitszeitkalender.'}
 };
 const preview=$('work-doc-preview'),statusLine=$('school-doc-status');
-function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=182'}
+function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=185'}
 function downloadStatic(doc,ext){
  const a=node('a');a.href=address(doc,'.'+ext);a.download=(doc.file||doc.title)+'_Scherenhubtisch.'+ext;
  document.body.append(a);a.click();a.remove();

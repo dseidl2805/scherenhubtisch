@@ -23,7 +23,7 @@ const xml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const folder='dokumente/mappe-v184/';
 let bundle;
 async function templatePart(file){
- const r=await fetch(folder+file);
+ const r=await fetch(folder+file+'?v=185');
  if(!r.ok)throw Error('Projektmappe konnte nicht geladen werden ('+file+')');
  return new Uint8Array(await r.arrayBuffer())
 }
@@ -72,7 +72,7 @@ function projectPDF(p,values){
  return out
 }
 async function livePage(page,p,values){
- const img=new Image();img.src=folder+page+'.jpg';await img.decode();
+ const img=new Image();img.src=folder+page+'.jpg?v=185';await img.decode();
  const {c,g}=canvas();g.drawImage(img,0,0,PW,PH);g.fillStyle='#182F47';
  for(const f of p.layout.fields.filter(v=>v.page===page)){
   g.textAlign=f.right?'right':'center';font(g,f.size,false);g.fillText(values[f.name],f.x,f.y,f.w)
@@ -81,7 +81,7 @@ async function livePage(page,p,values){
 }
 async function projectBuild(a){
  const p=await loadProject(),values=projectValues(a);
- const images=Array.from({length:12},(_,i)=>folder+(i+1)+'.jpg');
+ const images=Array.from({length:12},(_,i)=>folder+(i+1)+'.jpg?v=185');
  for(const page of [9,10])images[page-1]=await livePage(page,p,values);
  return {images,office:projectOffice(p,values),pdf:projectPDF(p,values),name:'Projektmappe_Scherenhubtisch_Arbeitsfassung',ext:'docx',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}
 }
@@ -105,7 +105,7 @@ function excelPackage(original,values,a){
  let book=D(files['xl/workbook.xml']).replace(/<calcPr([^>]*)\/>/,'<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">Tabelle1!$A$4:$F$28</definedName></definedNames><calcPr$1 fullCalcOnLoad="1"/>');
  files['xl/workbook.xml']=U(book);return zip(files)
 }
-function calcNotes(a){return ['Arbeitsstand: '+a.open+' Materialposition(en) ohne Preis; offene Beträge als 0 gerechnet.','Druckzeit (h), Stundensatz und Filamentverbrauch (g) werden nachgetragen.','Personenzeit aus Arbeitszeitkalender; Materialbudget getrennt von Lohnkosten.']}
+function calcNotes(a){return ['Arbeitsstand: '+a.open+' Materialposition(en) ohne Preis; offene Beträge als 0 gerechnet.','Druckzeiten und Filament (g) für X2D und A1 getrennt erfassen.','Personenzeit aus Arbeitszeitkalender; Materialbudget getrennt von Lohnkosten.']}
 const PW=595.28,PH=841.89,LEFT=99.2,RIGHT=70.9,TOP=57,WIDTH=PW-LEFT-RIGHT;
 function canvas(){const c=document.createElement('canvas');c.width=Math.round(PW*2.5);c.height=Math.round(PH*2.5);const g=c.getContext('2d',{alpha:false});g.scale(c.width/PW,c.height/PH);g.fillStyle='white';g.fillRect(0,0,PW,PH);g.fillStyle='#000';g.textBaseline='alphabetic';return {c,g}}
 function font(g,size,bold=false){g.font=(bold?'bold ':'')+size+'px Arial, sans-serif'}
