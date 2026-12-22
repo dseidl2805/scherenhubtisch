@@ -14,29 +14,32 @@ const CIRCUIT_PDF='assets/Schaltplan_14-12-2026.pdf';
 const circuitNames=['Steuerstromkreis','Hauptstromkreis','Klemmenplan'];
 function openCircuit(){window.open(CIRCUIT_PDF,'_blank','noopener')}
 function downloadCircuit(){const a=document.createElement('a');a.href=CIRCUIT_PDF;a.download='Schaltplan_Scherenhubtisch_14-12-2026.pdf';document.body.append(a);a.click();a.remove()}
+function zoomable(img){
+ img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label',img.alt+' vergrößern');img.title='Zum Vergrößern auswählen';
+ img.onclick=()=>{
+  const dialog=node('dialog','doc-zoom'),bar=node('div','zoom-bar'),close=node('button','', 'Schließen'),body=node('div','zoom-body'),copy=node('img');
+  dialog.setAttribute('aria-label',img.alt);copy.src=img.src;copy.alt=img.alt;
+  close.type='button';close.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+  bar.append(node('strong','',img.alt),close);body.append(copy);dialog.append(bar,body);document.body.append(dialog);dialog.showModal()
+ };
+ img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}};
+ return img
+}
 function loadCircuit(){
  if(circuitReady||circuitLoading)return circuitLoading;
  const status=$('work-circuit-status'),target=$('work-circuit-pages');
  status.classList.remove('hidden');status.textContent='Original-Schaltplan wird für die Vorschau geladen …';
  circuitLoading=(async()=>{
-  let pdf;
   try{
-   const lib=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
-   lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
-   pdf=await lib.getDocument({url:new URL(CIRCUIT_PDF,document.baseURI).href,isEvalSupported:false,useSystemFonts:true}).promise;
-   if(pdf.numPages!==3)throw Error('Unerwartete Seitenzahl');
-   const figures=[];
-   for(let i=1;i<=pdf.numPages;i++){
-    const page=await pdf.getPage(i),viewport=page.getViewport({scale:3});
-    const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,background:'#ffffff'}).promise;
-    const figure=node('figure','circuit-sheet'),img=node('img');img.alt='Blatt '+i+' – '+circuitNames[i-1];img.width=canvas.width;img.height=canvas.height;img.src=canvas.toDataURL('image/png');
-    await img.decode();figure.append(node('figcaption','no-print','Blatt '+i+' · '+circuitNames[i-1]),img);figures.push(figure);canvas.width=canvas.height=0;page.cleanup();
-   }
+   const figures=await Promise.all(circuitNames.map(async(name,i)=>{
+    const figure=node('figure','circuit-sheet'),img=node('img');
+    img.alt='Blatt '+(i+1)+' – '+name;img.src='dokumente/Schaltplan-'+(i+1)+'.png?v=181';
+    await img.decode();figure.append(node('figcaption','no-print',img.alt),zoomable(img));return figure
+   }));
    target.replaceChildren(...figures);circuitReady=true;status.classList.add('hidden');
   }catch(err){
    target.replaceChildren();status.classList.remove('hidden');status.textContent='Die eingebettete Vorschau ist in diesem Browser nicht verfügbar. Über „Original-PDF öffnen“ lässt sich der vollständige Schaltplan ansehen und drucken; der PDF-Download bleibt verfügbar.';
-  }finally{if(pdf)try{await pdf.destroy()}catch{}}
+  }
  })().finally(()=>{circuitLoading=null});return circuitLoading;
 }
 let schoolResult=null,schoolKey='',schoolPending=null,schoolSeq=0;
@@ -50,19 +53,19 @@ function requestSchool(){
  const status=$('school-doc-status');status.classList.remove('hidden');status.textContent='Originalvorlage wird mit dem aktuellen Projektstand ausgefüllt …';schoolButtons(false);$('work-doc-preview').replaceChildren();
  schoolPending=window.schoolTemplateDocs.build(kind,a).then(result=>{
   if(seq!==schoolSeq||tab!==kind)return null;
-  schoolResult=result;$('work-doc-preview').replaceChildren(...result.images.map((src,i)=>{const img=node('img','school-page');img.alt=(kind==='project'?'Projektmappe':'Kalkulation')+' – Seite '+(i+1);img.src=src;return img}));status.classList.add('hidden');schoolButtons(true);return result
+  schoolResult=result;$('work-doc-preview').replaceChildren(...result.images.map((src,i)=>{const img=node('img','school-page');img.alt=(kind==='project'?'Projektmappe':'Kalkulation')+' – Seite '+(i+1);img.src=src;return zoomable(img)}));status.classList.add('hidden');schoolButtons(true);return result
  }).catch(err=>{if(seq===schoolSeq&&tab===kind){schoolKey='';status.textContent='Originalvorlage konnte nicht ausgefüllt werden: '+err.message+'. Bitte Reiter erneut öffnen.';schoolButtons(false)}return null}).finally(()=>{if(seq===schoolSeq)schoolPending=null});return schoolPending
 }
 const docs={
  brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 21.12.2026',hint:'Modellansicht, Maße und aktueller Fertigungsstand.'},
  project:{title:'Projektmappe',info:'Schulvorlage mit aktuellen Kosten und Arbeitszeiten',hint:'Offene Kosten sind gekennzeichnet. Die Seitenumbrüche können in Word leicht abweichen.'},
- spec:{title:'Pflichtenheft',count:5,hint:'Anforderungen, CAD-Maße, Kräfte, Stromversorgung und Zeitplan.'},
+ spec:{title:'Pflichtenheft',info:'5 Seiten · 22.12.2026',count:5,hint:'Anforderungen, CAD-Maße, Kräfte, Stromversorgung und Zeitplan.'},
  manual:{title:'Bedienungsanleitung',count:8,hint:'Entwurf für den Prototyp mit Sicherheitshinweisen und Prüfprotokoll auf Seite 8.'},
  circuit:{title:'Schaltplan',info:'3 Seiten · 14.12.2026 · Paul Wohlesser',hint:'Steuerstromkreis, Hauptstromkreis und Klemmenplan im Original.'},
  calc:{title:'Kalkulation',info:'Excel-Schulvorlage mit aktuellen Projektdaten',hint:'Preise und Arbeitszeiten stammen aus der Stückliste und dem Arbeitszeitkalender.'}
 };
 const preview=$('work-doc-preview'),statusLine=$('school-doc-status');
-function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=177'}
+function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=181'}
 function downloadStatic(doc,ext){
  const a=node('a');a.href=address(doc,'.'+ext);a.download=(doc.file||doc.title)+'_Scherenhubtisch.'+ext;
  document.body.append(a);a.click();a.remove();
@@ -74,7 +77,7 @@ function showPages(doc){
   img.alt=doc.title+' · Seite '+(i+1)+' von '+doc.count;
   img.width=1280;img.height=1811;
   img.onerror=()=>{if(tab===kind&&img.isConnected){statusLine.textContent='Vorschau unvollständig. Bitte das PDF öffnen.';statusLine.classList.remove('hidden')}};
-  img.src=address(doc,'-'+(i+1)+'.jpg');return img
+  img.src=address(doc,'-'+(i+1)+'.jpg');return zoomable(img)
  }));
 }
 let shown='';

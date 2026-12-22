@@ -2,9 +2,9 @@
 'use strict';
 const key='scherenhubtisch-tools-v1';
 const checks=[
- ['Planung / Beschaffung',[['p1','CAD-Baugruppe, Einbaumaße und Kollisionsfreiheit kontrolliert'],['p2','Motor-Datenblatt, Hub, Kraft und Einbaulängen bestätigt'],['p3','Hub- und Kraftberechnung anhand realer Anlenkgeometrie überprüft'],['p4','Scherensteher, Bolzen, Gelenke und Materialfestigkeit nachgewiesen'],['p5','Relais, Not-Aus, Taster, Netzteil und Leitungen technisch geeignet'],['p6','Schaltplan, Sicherung und Schutzkonzept durch Lehrkraft geprüft']]],
+ ['Planung / Beschaffung',[['p1','CAD-Baugruppe, Einbaumaße und Kollisionsfreiheit kontrolliert'],['p2','Motor-Datenblatt, Hub, Kraft und Einbaulängen bestätigt'],['p3','Hub- und Kraftberechnung anhand realer Anlenkgeometrie überprüft'],['p4','Scherensteher, Bolzen, Gelenke und Materialfestigkeit nachgewiesen'],['p5','Relais, Not-Halt, Taster, Netzteil und Leitungen technisch geeignet'],['p6','Schaltplan, Sicherung und Schutzkonzept durch Lehrkraft geprüft']]],
  ['Mechanische Montage',[['m1','Druckteile ohne Risse, Verzug oder lose Gewindeeinsätze'],['m2','Kräftig mattgelbe Scherenarme und Warnhinweise angebracht'],['m3','Bolzen, Lager, Führungen und Befestigungen gesichert'],['m4','Scherenmechanik kollisionsfrei; mechanische Endlagen überprüft'],['m5','Quetsch- und Scherstellen abgesichert; Absinken verhindert']]],
- ['Elektrik / Schutz',[['e1','Verdrahtung gegen freigegebenen Schaltplan geprüft'],['e2','Zugentlastung, Isolation, Leitungsschutz und Polarität kontrolliert'],['e3','Netzteil-Ausgangsspannung gemessen (V)'],['e4','Motor-Betriebsstrom gemessen (A), Last und Richtung dokumentiert'],['e5','Motor-Anlaufstrom erfasst (A), geeignete Messmethode'],['e6','Not-Aus stoppt gefährliche Bewegung; sichere Lastabschaltung geprüft'],['e7','Kein unerwarteter Wiederanlauf nach Entriegelung oder Spannungsrückkehr'],['e8','Gegenseitige Richtungsverriegelung; gleichzeitige Fahrbefehle geprüft'],['e9','Obere und untere Endlagenabschaltung funktionsfähig']]],
+ ['Elektrik / Schutz',[['e1','Verdrahtung gegen freigegebenen Schaltplan geprüft'],['e2','Zugentlastung, Isolation, Leitungsschutz und Polarität kontrolliert'],['e3','Netzteil-Ausgangsspannung gemessen (V)'],['e4','Motor-Betriebsstrom gemessen (A), Last und Richtung dokumentiert'],['e5','Motor-Anlaufstrom erfasst (A), geeignete Messmethode'],['e6','Not-Halt stoppt gefährliche Bewegung; sichere Lastabschaltung geprüft'],['e7','Kein unerwarteter Wiederanlauf nach Entriegelung oder Spannungsrückkehr'],['e8','Gegenseitige Richtungsverriegelung; gleichzeitige Fahrbefehle geprüft'],['e9','Obere und untere Endlagenabschaltung funktionsfähig']]],
  ['Funktions- und Belastungsprüfung (erst nach Freigabe)',[['f1','Fahrt ohne Last in beiden Richtungen; Stoppen beim Loslassen'],['f2','Minimale und maximale Tischhöhe / vertikaler Hub gemessen (mm)'],['f3','Verfahrzeit auf / ab gemessen (s)'],['f4','Belastungsprüfung mit 1 kg nach Freigabe; Ergebnis dokumentiert'],['f6','Stabilität, Verformung und Halteverhalten beurteilt'],['f7','Wiederholte Funktionsprüfung; Auffälligkeiten dokumentiert']]],
  ['Abschluss',[['a1','Offene Mängel behoben und erneut geprüft'],['a2','Messprotokolle, Fotos und Berechnungen in Projektmappe übernommen'],['a3','Abnahme durch betreuende Lehrkraft dokumentiert']]]];
 
@@ -26,8 +26,8 @@ const chapters=[
  [['e2'],'Polarität, Sicherung, Isolation und Zugentlastung in Ordnung'],
  [['e3'],'Netzteil-Ausgangsspannung geprüft'],
  [['e4','e5'],'Motor-Betriebsstrom und Anlaufstrom gemessen'],
- [['e6'],'Not-Aus stoppt gefährliche Bewegung sicher'],
- [['e7'],'Kein selbstständiger Wiederanlauf nach Not-Aus oder Stromausfall'],
+ [['e6'],'Not-Halt stoppt gefährliche Bewegung sicher'],
+ [['e7'],'Kein selbstständiger Wiederanlauf nach Not-Halt oder Stromausfall'],
  [['e8'],'AUF und AB sind gegenseitig verriegelt; gleichzeitiges Drücken geprüft'],
  [['e9'],'Obere und untere Endlagenabschaltung funktionieren']
  ]],
@@ -80,7 +80,7 @@ function install(){
  <tr><td>Erster Motorversuch 09.12.</td><td>Max. angezeigte 0,2 A beim Ausfahren gegen manuellen Gegendruck; kein Last- oder Blockierstromnachweis.</td></tr>
  <tr><td>Herstellerangaben</td><td>5 W Motorleistung, 0,5 A Blockierstrom. Mit einer aktiven Relaisspule ergeben sich 0,5 A + 0,044 A = <strong>0,544 A</strong>. Bei 12 V sind das 6,53 W.</td></tr>
  <tr><td>Netzteil</td><td>Frecom F18W-120150SPKV · 12 V DC / 1,5 A / 18 W. Rechnerisch 36,3 % ausgelastet, 11,47 W Reserve. Der Antriebshersteller hat die Eignung bestätigt.</td></tr>
- <tr><td>Leitung (Planwert)</td><td>4 × 1 mm², 2 m; Motorpfad 8 m, R ≈ 0,14 Ω. Bei 2 A: ΔU ≈ 0,28 V.</td></tr>
+ <tr><td>Leitung (Planwert)</td><td>4 × 1 mm², ca. 2 m. Spannungsabfall nach Festlegung der Aderbelegung und Strompfade prüfen.</td></tr>
  <tr><td>Verfahrzeit (nur Vergleich)</td><td>50 mm / 5 mm/s = 10 s für den gesamten Zylinderhub. Tatsächliche Tischfahrzeit messen.</td></tr>
  </tbody></table></div><p class="small muted">Anlaufstrom, Einfahren, reale Last, Sicherung, DC-Schaltleistung, Schutzbeschaltung und Netzteil/Buchse prüfen.</p></div>
  <div class="panel calc-section"><h3>4 · Noch für die Projektmappe benötigt</h3><ul><li>Abstand beider Antriebsbolzen in den Endlagen und tatsächlich erreichte Tischhöhen.</li><li>Kraft- und Festigkeitsnachweis mit tatsächlichen Daten.</li><li>Messwerte und Prüfprotokoll des fertig montierten Hubtisches.</li></ul><div class="actions no-print"><button data-page="checks">Zur Prüfliste</button><button data-page="documentation" data-doc="spec">Ausführliche Berechnungen im Pflichtenheft</button><button id="calc-print">Drucken / PDF</button></div></div>`;
