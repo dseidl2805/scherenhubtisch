@@ -244,9 +244,10 @@ function euro(cents){return (cents/100).toLocaleString('de-AT',{style:'currency'
 // Bei Änderungen der Standard-Stückliste oder Aufgaben PROJECT_DATA_REVISION erhöhen.
  // Vorlagen-IDs stabil halten; neue Aufgaben/Materialien bekommen neue IDs.
 // Neue Versionen mit tools/release.cjs eintragen. Das App-Update liest PORTAL_VERSION direkt aus dieser Datei.
-const PORTAL_VERSION='1.83';
+const PORTAL_VERSION='1.84';
 const PORTAL_RELEASES=[
-  [PORTAL_VERSION, "Kleinteile und Projektmappe ergänzt. Aus der Firma mitnehmen – 30 Zylinderkopfschrauben M3 × 12 mm und 30 M2 × 4–7 mm."],
+  [PORTAL_VERSION, "Projektmappe mit zwölf Seiten, bearbeitbaren Word-Formeln und Maßskizze übernommen. Arbeitszeiten und Preise bleiben aktuell. Druckzeit und Filamentverbrauch werden nachgetragen."],
+  ["1.83", "Kleinteile und Projektmappe ergänzt. Aus der Firma mitnehmen – 30 Zylinderkopfschrauben M3 × 12 mm und 30 M2 × 4–7 mm."],
   ["1.82", "Niro-Welle mit Ø 4 mm und 142 mm Länge in Übersicht, Berechnungen und Projektmappe ergänzt. Befestigung an den Scherenarmen und separate Kugellager klargestellt."],
   ["1.81", "Dokumentseiten lassen sich vergrößern. Der Schaltplan lädt direkt vom Portal. Pflichtenheft, Prüfhinweise, Kalkulation, Wochenvorschau und Arbeitszeiterfassung wurden korrigiert."],
   ["1.80", "Maßübersicht direkt über dem Handbediengerät platziert und die Goobay 11639 DC-Einbaubuchse als bestellt erfasst."],
@@ -790,4 +791,4 @@ list.addEventListener('keydown',e=>{
  else if(e.key==='Escape'){e.preventDefault();reset();input.focus()}
 });
 })();
-</script><script src="original-templates-v2.js?v=172"></script><script src="school-template-docs-v1.js?v=183"></script><script src="project-documents-current.js?v=182"></script><script src="engineering-tools-v1.js?v=182"></script><script src="team-config.js"></script><script src="worktime-v1.js?v=181"></script><script src="team-v117.js?v=158"></script><script src="simulation-v1.js?v=181"></script><script src="pwa-v1.js?v=181"></script></body></html>
+</script><script src="original-templates-v2.js?v=172"></script><script src="school-template-docs-v1.js?v=184"></script><script src="project-documents-current.js?v=184"></script><script src="engineering-tools-v1.js?v=182"></script><script src="team-config.js"></script><script src="worktime-v1.js?v=181"></script><script src="team-v117.js?v=158"></script><script src="simulation-v1.js?v=181"></script><script src="pwa-v1.js?v=181"></script></body></html>

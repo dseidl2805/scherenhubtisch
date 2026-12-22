@@ -14,57 +14,76 @@ function unzip(a){const v=new DataView(a.buffer,a.byteOffset,a.byteLength),out={
 function zip(files){let offset=0;const local=[],central=[];for(const [name,data] of Object.entries(files)){const n=U(name),c=crc(data),a=concat([w32(0x04034b50),w16(20,0x0800,0,0,0x5d82),w32(c,data.length,data.length),w16(n.length,0),n,data]),b=concat([w32(0x02014b50),w16(20,20,0x0800,0,0,0x5d82),w32(c,data.length,data.length),w16(n.length,0,0,0,0),w32(0,offset),n]);local.push(a);central.push(b);offset+=a.length}const dir=concat(central);return concat([...local,dir,w32(0x06054b50),w16(0,0,central.length,central.length),w32(dir.length,offset),w16(0)])}
 const hashes={word:'3a228557c0cbf010e20ef9a03f52663d2a7b81a62bce0d41cad02f4d162af368',excel:'81e353006435ed7f06de237268dc020473f35f677eb91a1ff2b08512664afefb'};
 let packPromise;
-function loadPack(){if(!packPromise)packPromise=(async()=>{const r=await fetch('./originalvorlagen-v3.json',{cache:'no-cache'});if(!r.ok)throw Error('Originalvorlagen nicht erreichbar');const p=await r.json();if(p.version!==3)throw Error('Vorlagenversion');const out={cover:'data:image/jpeg;base64,'+p.wordPages[0]};for(const k of ['word','excel']){const a=bytes(p[k].base64),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==hashes[k])throw Error('Vorlage stimmt nicht mit Original überein');out[k]=unzip(a)}return out})().catch(e=>{packPromise=null;throw e});return packPromise}
-const H=(n,title)=>({type:'h',n,title,level:n?n.split('.').length:1}),P=text=>({type:'p',text});
+function loadPack(){if(!packPromise)packPromise=(async()=>{const r=await fetch('./originalvorlagen-v3.json',{cache:'no-cache'});if(!r.ok)throw Error('Originalvorlagen nicht erreichbar');const p=await r.json();if(p.version!==3)throw Error('Vorlagenversion');const out={};for(const k of ['excel']){const a=bytes(p[k].base64),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==hashes[k])throw Error('Vorlage stimmt nicht mit Original überein');out[k]=unzip(a)}return out})().catch(e=>{packPromise=null;throw e});return packPromise}
 const money=n=>new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR'}).format(n);
 const num=n=>new Intl.NumberFormat('de-AT',{maximumFractionDigits:2}).format(n);
-function projectContent(a){
- const s=a.s,known=money(s.material),lohn=money(s.lohn),hours=num(a.hours),open=a.open;
- return [
- [H('','Vorwort'),P('Im Rahmen der Projektarbeit an der Fachberufsschule Villach 1 wird ein elektrisch betriebener Scherenhubtisch entwickelt. Die Projektmappe dokumentiert die Planung, die Konstruktion, die Berechnungen und den bisherigen Arbeitsstand. Noch ausstehende Fertigungs- und Prüfergebnisse werden nach Durchführung ergänzt.'),H('1','Einleitung'),P('Ziel ist die Planung, Konstruktion, Fertigung und Inbetriebnahme eines funktionsfähigen Scherenhubtisches. Die Antriebsart ist frei wählbar und anhand eigener Berechnungen auszulegen. Vorgegeben sind eine Mindestnutzlast von 1 kg, ein vertikaler Mindesthub von 50 mm und ein Materialbudget von 120 Euro für die dreiköpfige Projektgruppe. Im CAD-Modell erreicht der Tisch einen Hub von 104 mm.'),P('Die Projektgruppe besteht aus David Seidl, Paul Wohlesser und Killien Mohamed. Projektbeginn: 25.11.2026; geplanter Abschluss: 05.02.2027.')],
- [H('2','Das Projekt'),H('2.1','Funktionsbeschreibung'),P('Grund- und Tischplatte sind durch zwei Scherenpaare mit Gelenken und Führungen verbunden. Ein waagerecht auf der Grundplatte montierter Gleichstrom-Linearantrieb verändert den Abstand der Gelenke und damit die Tischhöhe. Die gewählte Ausführung arbeitet mit 12 V DC und zwei Relais zur Motorumpolung. Die Mechanik wird in Autodesk Inventor konstruiert und überwiegend im 3D-Druck hergestellt.'),H('2.1.1','Einsatzgebiet'),P('Der Hubtisch ist für das Anheben und Absenken kleiner Gegenstände vorgesehen, nicht zur Personenbeförderung. Tragfähigkeit und erreichbarer Hub sind am fertigen Aufbau nachzuweisen.'),H('2.2','Handhabung'),P('Die Bedienung erfolgt über ein kabelgebundenes Handbediengerät mit AUF, AB und Not-Halt mit Schlüsselentriegelung. Die Richtungstaster arbeiten im Tippbetrieb. Der Antrieb besitzt interne Endabschaltungen; zusätzliche externe Endschalter sind nicht vorgesehen. Keine SPS und kein Arduino.'),H('2.3','Sicherheitshinweise'),P('Eine Abdeckung schützt den Antrieb und die untere Führung. Quetsch- und Scherstellen, unbeabsichtigtes Absinken, Überlastung und Wiederanlauf sind zu beurteilen und durch geeignete Maßnahmen zu verhindern. Die Farbgebung der Scherenarme und Warnhinweise ersetzen keine Schutzeinrichtung. Die Relaisverriegelung, Schutzbeschaltung und Absicherung sind vor Inbetriebnahme mit der Lehrkraft zu prüfen.')],
- [H('3','Materialbedarf'),H('3.1','Halbzeuge'),P('Grund- und Tischplatte werden in Cobalt Blue Metallic gedruckt. Die Scherenarme bleiben mattgelb. Das schwarze Handbediengerät erhält eine gelbe Frontplatte. Materialverbrauch und Kosten werden noch ermittelt.'),H('3.2','Datenblätter'),P('Die Bauteile, Bezugsquellen, Mengen und aktuellen Preise sind in der Stückliste des Projektportals erfasst. Datenblätter und Maßzeichnungen werden den jeweils eingesetzten Teilen zugeordnet.'),P('Grund- und Tischplatte: 230 × 180 mm; Grundplattenwand: 5 mm. Scherenarme: 200 × 20 mm, Gelenkachsabstand 180 mm. Führungen: 60 × 20 × 5 mm, Langloch 11 mm. MR105ZZ-Führungsrollen 5 × 10 × 4 mm und Gewindeeinsätze sind vorhanden.'),H('3.3','Sonstige'),P('Linearantrieb Jvnvlki, 12 V DC, 50 mm Hub; zwei Panasonic JW2SN-DC12V; Schneider Harmony XB5 für Not-Halt, AUF und AB; zwei zusätzliche Öffner ZBE102; Frecom-Netzteil 12 V / 1,5 A; Goobay DC-Buchse 11639; Kabel, Verschraubungen und Kleinteile. Für die Montage sind aus der Firma 30 Zylinderkopfschrauben M3 × 12 mm und insgesamt 30 Zylinderkopfschrauben M2 × 4–7 mm vorgesehen. Die Schrauben sind in der Kleinteilepauschale enthalten.'),H('4','Maschinen und Werkzeugbedarf'),P('Autodesk Inventor, 3D-Drucker (256 × 256 × 260 mm), Mess-, Montage- und Verdrahtungswerkzeuge sowie geeignete Prüfmittel. Maschinenzeiten sind noch zu erfassen.')],
- [H('5','Projektberechnungen'),H('5.1','Elektronisch'),P('Das Frecom-Netzteil liefert 12 V × 1,5 A = 18 W. Laut Hersteller hat der Antrieb 5 W und einen Blockierstrom von 0,5 A. Beim Versuch mit manuellem Gegendruck wurden bis zu 0,2 A angezeigt.'),P('Mit einer Relaisspule ergibt sich I = 0,5 A + 0,044 A = 0,544 A. Bei 12 V sind das 6,53 W oder 36,3 % der Netzteilleistung. Es bleiben 11,47 W Reserve. Der Antriebshersteller bestätigt die Auslegung.'),P('Der Schaltplan vom 14.12.2026 enthält Steuerstromkreis, Hauptstromkreis und Klemmenplan. Zwei Schließer je Relais bilden die H-Brücke; die Öffner der Richtungstaster verriegeln die Gegenrichtung. Ein gleichzeitiges Anziehen beider Relais würde einen Kurzschluss verursachen. Eine zusätzliche Relaisverriegelung und eine Wiederanlaufsperre sind im Plan nicht erkennbar. Beide Punkte vor dem Aufbau mit der Lehrkraft klären.'),H('5.1.1','Mechanisch'),P('Die Tischhöhe steigt im CAD von 51 auf 155 mm. Der Hub beträgt 155 − 51 = 104 mm. Der senkrechte Gelenkabstand h steigt von 21 auf 125 mm. Der waagrechte Abstand x sinkt von 178 auf 128 mm.'),P('Bei direkter waagrechter Anlenkung entsprechen 178 − 128 = 50 mm dem gesamten Antriebshub. Bei angenommenen 5 mm/s dauert die Fahrt 10 s.'),P('Bei 1 kg Nutzlast beträgt die ideale Antriebskraft 9,81 N × x/h. Unten sind es 9,81 N × 178 / 21 = 83,15 N, oben 9,81 N × 128 / 125 = 10,05 N. Eigengewicht und Reibung kommen hinzu. Die Niro-Welle (Ø 4 mm, Länge 142 mm) überträgt die mittig eingeleitete Kraft auf die Scherenarme. Die Kugellager sitzen auf der jeweils anderen Seite der Arme. Beide Wellenenden werden für die gedruckten Aufnahmen auf je 5 mm Länge leicht angefeilt. Biegung und Befestigung sind noch zu prüfen.')],
- [H('6','Wirtschaftliche Auslegung'),H('6.1','Projektkosten'),H('6.1.1','Material'),P('Bekannte Materialpreise laut aktueller Stückliste: '+known+'. Materialbudget: 120,00 €. Rechnerischer Rest vor offenen Kosten: '+money(120-s.material)+'. '+open+' Position(en) ohne Preis. Das private Netzteil wird ohne Anschaffungskosten bereitgestellt; Firmenartikel werden netto erfasst, Gewindeeinsätze und Lehrerbauteile nur anteilig bzw. pauschal.'),H('6.1.2','Arbeitskraftstunden'),P('Aktuell erfasste Personenzeit: '+hours+' h. Kalkulatorischer Bruttostundensatz: 14,72 €. Daraus ergeben sich Lohnkosten von '+lohn+'. Die Werte werden aus dem Arbeitszeitkalender übernommen.'),H('6.1.3','Maschinenstunden'),P('Tatsächliche Maschinenstunden und Stundensatz sind noch offen. Für die vorläufige Kalkulation wird ein Rechenplatzhalter von 0 verwendet.'),H('6.1.4','Gesamtkosten'),P('Bekannte Material- und Lohnkosten ohne Zuschläge: '+money(s.material+s.lohn)+'. Vorläufige kalkulatorische Selbstkosten mit den angesetzten Zuschlägen: '+money(s.sk)+'. Der rechnerische Bruttoverkaufspreis beträgt '+money(s.brutto)+'. Offene Preise und Maschinenkosten sind nicht als kostenlos zu verstehen. Zuschlagsätze sind mit der Lehrkraft abzustimmen. Die vollständige Kalkulation befindet sich in der Excel-Vorlage.')],
- [H('7','Projektmanagement'),H('7.1','Projektphasen'),H('7.1.1','Definition des Projekts'),P('Die Anforderungen, Ziele, Verantwortlichkeiten und Abgrenzungen werden im Pflichtenheft festgehalten. Der Mindestnutzen besteht in einem funktionsfähigen elektrischen Hubtisch mit mindestens 1 kg Nutzlast und 50 mm Hub.'),H('7.1.2','Planungsphase und Konzeptentwicklung'),P('Mechanisches Konzept, CAD-Konstruktion, Auswahl des Linearantriebs, Steuerungsentwurf, Schaltplan, Kosten- und Terminplanung. Der 3D-Druck läuft. An der Grundplatte sind noch kleine Änderungen vorgesehen. Die Lieferung der über die Firma bestellten Bauteile steht aus.'),H('7.1.3','Termin- und Ablaufplan'),P('25.11.2026: Projektstart. November/Dezember: Planung, CAD und Beschaffung. Dezember/Januar: Fertigung und Montage. Januar: Verdrahtung und Funktionsprüfung. Bis 05.02.2027: Nachweise, Dokumentation und Präsentation. Der aktuelle detaillierte Terminplan ist im Gantt-Projekttool einsehbar.'),H('7.2','Ressourcen- und Kostenplanung'),P('Drei Projektmitglieder, 120 € Materialbudget und Nutzung der vorhandenen Schul- und Firmenressourcen. Die Arbeitszeiten werden laufend erfasst, die Materialpreise in der Stückliste gepflegt.'),H('7.3','Durchführungsphase mit Projektrealisierung'),P('Druckteile fertigen, mechanische Baugruppen montieren, Steuerung verdrahten und den Aufbau kontrolliert in Betrieb nehmen. Tatsächliche Messwerte, Änderungen, Mängel und deren Behebung werden nach Durchführung ergänzt.')],
- [H('8','Projektschluss'),P('Der Projektschluss umfasst Funktionsnachweis, Belastungsprüfung, Überprüfung der Endabschaltung und des Not-Halts, endgültige Kostenaufstellung und Übergabe der Projektdokumentation. Eine abschließende Bewertung ist erst nach der tatsächlichen Fertigstellung möglich.'),P('Noch offen: Messwerte des fertigen Hubtisches, Nachweis des Mindesthubs und der Mindestnutzlast, Freigabe der Sicherheitsmaßnahmen, endgültige Material- und Maschinenkosten sowie Abnahme und Präsentation.'),P('Anlagen: Pflichtenheft, Bedienungsanleitung, Inventor-Zeichnungen, Schaltplan vom 14.12.2026, aktuelle Stückliste und Kalkulation. Die Projektmappe ist eine laufende Arbeitsfassung.')]];
-}
-
 const xml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-function tocRows(groups){return groups.flatMap((page,i)=>page.filter(b=>b.type==='h').map(b=>({...b,page:i+3})))}
-// Vorlage (3) enthält ein echtes Word-Inhaltsverzeichnis samt PAGEREF-Feldern.
-// Deckblatt und Verzeichnis bleiben erhalten. Die Kapitel bekommen die zugehörigen Textmarken.
-function wordPackage(original,groups){
- const files={...original},rows=tocRows(groups),anchors=[];
- let source=D(files['word/document.xml']);
- source=source.replace(/<w:hyperlink\b[^>]*w:anchor="(_Toc\d+)"[^>]*>[\s\S]*?<\/w:hyperlink>/g,(link,anchor)=>{
-  const row=rows[anchors.length],parts=[...link.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)];
-  const label=parts.slice(0,-1).map(m=>m[1]).join('').trim().toLowerCase();
-  if(!row||label!==(row.n+row.title).toLowerCase())throw Error('Gliederung der Projektmappe stimmt nicht mit der Vorlage überein');
-  anchors.push(anchor);
-  const number=parts.at(-1);
-  return link.slice(0,number.index)+'<w:t>'+row.page+'</w:t>'+link.slice(number.index+number[0].length);
+// Approved 12-page template. Only the amounts and hours on pages 9 and 10
+// change at runtime. Personal project data stays in the user's browser.
+const folder='dokumente/mappe-v184/';
+let bundle;
+async function templatePart(file){
+ const r=await fetch(folder+file);
+ if(!r.ok)throw Error('Projektmappe konnte nicht geladen werden ('+file+')');
+ return new Uint8Array(await r.arrayBuffer())
+}
+function loadProject(){
+ if(!bundle)bundle=Promise.all(['word.zip','print.bin','layout.json'].map(templatePart)).then(([word,print,layout])=>{
+  const files=unzip(word);
+  return {files,source:D(files['word/document.xml']),print,layout:JSON.parse(D(layout))}
+ }).catch(err=>{bundle=null;throw err});
+ return bundle
+}
+function projectValues(a){
+ const c=calcValues(a),s=a.s,minutes=Math.round(a.hours*60),hr=Math.floor(minutes/60),mins=minutes%60;
+ const dec=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const amount=n=>dec(n)+' €';
+ const subtotal=(n,key)=>a.unpriced?.includes(key)&&!n?'Offen':amount(n);
+ return {raw:subtotal(c.F5,'raw'),assembly:subtotal(c.F7+c.F8,'assembly'),other:subtotal(c.F6,'other'),total:amount(s.material),
+  material:dec(s.material),balance:dec(120-s.material),open:String(a.open),hours:dec(a.hours)+' h',duration:hr+' h '+mins+' min',
+  hr:String(hr),mins:String(mins),wage:dec(s.lohn),direct:dec(s.material+s.lohn),
+  ms:amount(s.ms),fert:amount(s.fert),hk:amount(s.hk),sk:amount(s.sk),net:dec(s.net),ziel:dec(s.ziel),brutto:dec(s.brutto)}
+}
+function projectOffice(p,values){
+ const doc=p.source.replace(/\{\{([a-z]+)\}\}/g,(_,name)=>{
+  if(!Object.hasOwn(values,name))throw Error('Unbekanntes Feld '+name);
+  return xml(values[name])
  });
- const section=source.lastIndexOf('<w:sectPr '),empty=source.lastIndexOf('<w:p ',section);
- if(anchors.length!==rows.length||empty<0||section<0||source.slice(empty,section).includes('<w:t>'))throw Error('Vorlagenstruktur unerwartet');
- let body='',n=0;
- for(const blocks of groups)for(const [i,b] of blocks.entries()){
-  const heading=b.type==='h',level=heading?b.level:0;
-  const title=heading?(b.n?b.n+'  ':'')+(level===1?b.title.toUpperCase():b.title):b.text;
-  const size=level===1?28:level===2?26:24;
-  let props=heading?'<w:pStyle w:val="berschrift'+level+'"/><w:keepNext/><w:keepLines/>':'';
-  if(i===0&&blocks!==groups[0])props+='<w:pageBreakBefore/>';
-  if(heading)props+='<w:numPr><w:numId w:val="0"/></w:numPr>';
-  props+='<w:spacing w:before="'+(heading&&i?160:0)+'" w:after="'+(heading?110:105)+'" w:line="'+(heading?280:335)+'" w:lineRule="auto"/>';
-  body+='<w:p><w:pPr>'+props+'</w:pPr>';
-  if(heading)body+='<w:bookmarkStart w:id="'+(100+n)+'" w:name="'+anchors[n]+'"/>';
-  body+='<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>'+(heading?'<w:b/>':'')+'<w:color w:val="000000"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+xml(title)+'</w:t></w:r>';
-  if(heading)body+='<w:bookmarkEnd w:id="'+(100+n++)+'"/>';
-  body+='</w:p>';
+ return zip({...p.files,'word/document.xml':U(doc)})
+}
+// The PDF has two uncompressed 4096-byte content streams reserved for live values.
+// Use hex strings with WinAnsi Helvetica, keeping offsets, links and text intact.
+function projectPDF(p,values){
+ const out=p.print.slice();
+ for(const [page,start] of Object.entries(p.layout.offsets)){
+  let ops='q\n0.09 0.18 0.29 rg\n';
+  for(const f of p.layout.fields.filter(v=>v.page===Number(page))){
+   const chars=Array.from(values[f.name]);
+   const width=chars.reduce((n,c)=>n+('., '.includes(c)?278:c==='-'?333:c==='m'?833:c==='i'?222:556),0)/1000;
+   const size=Math.min(f.size,f.w/width);
+   const left=f.x-size*width*(f.right?1:.5);
+   const hex=chars.map(c=>(c==='€'?128:c.charCodeAt(0)).toString(16).padStart(2,'0')).join('');
+   ops+='BT /helv '+size.toFixed(3)+' Tf '+left.toFixed(3)+' '+(PH-f.y).toFixed(3)+' Td <'+hex+'> Tj ET\n';
+  }
+  const bytes=U(ops+'Q\n');
+  if(bytes.length>4096||!out.subarray(start,start+4096).every(b=>b===32))throw Error('PDF-Vorlage und Felder passen nicht zusammen');
+  out.set(bytes,start)
  }
- const finalSection=source.slice(section).replace('<w:type w:val="continuous"/>','<w:footerReference w:type="default" r:id="rId11"/><w:type w:val="nextPage"/>');
- files['word/document.xml']=U(source.slice(0,empty)+body+finalSection);
- return zip(files)
+ return out
+}
+async function livePage(page,p,values){
+ const img=new Image();img.src=folder+page+'.jpg';await img.decode();
+ const {c,g}=canvas();g.drawImage(img,0,0,PW,PH);g.fillStyle='#182F47';
+ for(const f of p.layout.fields.filter(v=>v.page===page)){
+  g.textAlign=f.right?'right':'center';font(g,f.size,false);g.fillText(values[f.name],f.x,f.y,f.w)
+ }
+ const url=jpeg(c);c.width=c.height=1;return url
+}
+async function projectBuild(a){
+ const p=await loadProject(),values=projectValues(a);
+ const images=Array.from({length:12},(_,i)=>folder+(i+1)+'.jpg');
+ for(const page of [9,10])images[page-1]=await livePage(page,p,values);
+ return {images,office:projectOffice(p,values),pdf:projectPDF(p,values),name:'Projektmappe_Scherenhubtisch_Arbeitsfassung',ext:'docx',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}
 }
 function calcValues(a){
  const s=a.s,t=s.totals;return {F5:t.Rohmaterial||0,F6:(t['Sonstiges Material']||0)+(t.Werkzeug||0),F7:t.Montagematerial||0,F8:t.Lieferkosten||0,F9:s.material,C10:.1,F10:s.mg,F11:s.ms,C12:a.hours,E12:14.72,F12:s.lohn,C13:0,E13:0,F13:s.maschine,F14:s.fert,C15:.05,F15:s.fg,F16:s.hk,C17:.08,F17:s.vg,F18:s.sk,C19:.2,F19:s.gew,F20:s.net,C21:.025,F21:s.skonto,F22:s.ziel,C23:.2,F23:s.ust,F24:s.brutto}
@@ -77,6 +96,8 @@ function excelPackage(original,values,a){
  // Keep original formulas, cell styles and yellow input fields; widen numeric columns for the current amounts.
  sheet=sheet.replace(/<cols>[\s\S]*?<\/cols>/,'<cols><col min="1" max="1" width="5.285" style="1" customWidth="1"/><col min="2" max="2" width="57" customWidth="1"/><col min="3" max="3" width="10" customWidth="1"/><col min="4" max="4" width="7" customWidth="1"/><col min="5" max="5" width="13" customWidth="1"/><col min="6" max="6" width="16" style="3" customWidth="1"/></cols>');
  sheet=sheet.replace('ref="A4:F25"','ref="A4:F28"').replace(/topLeftCell="A7" /,'').replace(/zoomScale="175" zoomScaleNormal="175"/,'zoomScale="100" zoomScaleNormal="100"');
+ sheet=sheet.replace('<c r="C5" s="16"/>','<c r="C5" s="21"/>').replace('<c r="D5" s="16"/>','<c r="D5" s="16" t="inlineStr"><is><t>g</t></is></c>');
+ sheet=sheet.replace(/(<c r="(?:C13|E13)"[^>]*>)<v>0<\/v>/g,'$1');
  const notes=calcNotes(a);const rows=notes.map((n,i)=>'<row r="'+(26+i)+'" ht="22" customHeight="1"><c r="A'+(26+i)+'" t="inlineStr"><is><t>'+xml(n)+'</t></is></c></row>').join('');
  sheet=sheet.replace('</sheetData>',rows+'</sheetData><mergeCells count="3"><mergeCell ref="A26:F26"/><mergeCell ref="A27:F27"/><mergeCell ref="A28:F28"/></mergeCells>');
  sheet=sheet.replace(/<pageSetup /,'<pageSetup fitToWidth="1" fitToHeight="1" ').replace(/<dimension /,'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ');
@@ -84,32 +105,21 @@ function excelPackage(original,values,a){
  let book=D(files['xl/workbook.xml']).replace(/<calcPr([^>]*)\/>/,'<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">Tabelle1!$A$4:$F$28</definedName></definedNames><calcPr$1 fullCalcOnLoad="1"/>');
  files['xl/workbook.xml']=U(book);return zip(files)
 }
-function calcNotes(a){return ['Arbeitsstand: '+a.open+' Materialposition(en) ohne Preis; offene Beträge als 0 gerechnet.','Maschinenstunden und Stundensatz offen. Zuschlagsätze sind vorläufig.','Personenzeit aus Arbeitszeitkalender; Materialbudget getrennt von Lohnkosten.']}
+function calcNotes(a){return ['Arbeitsstand: '+a.open+' Materialposition(en) ohne Preis; offene Beträge als 0 gerechnet.','Druckzeit (h), Stundensatz und Filamentverbrauch (g) werden nachgetragen.','Personenzeit aus Arbeitszeitkalender; Materialbudget getrennt von Lohnkosten.']}
 const PW=595.28,PH=841.89,LEFT=99.2,RIGHT=70.9,TOP=57,WIDTH=PW-LEFT-RIGHT;
 function canvas(){const c=document.createElement('canvas');c.width=Math.round(PW*2.5);c.height=Math.round(PH*2.5);const g=c.getContext('2d',{alpha:false});g.scale(c.width/PW,c.height/PH);g.fillStyle='white';g.fillRect(0,0,PW,PH);g.fillStyle='#000';g.textBaseline='alphabetic';return {c,g}}
 function font(g,size,bold=false){g.font=(bold?'bold ':'')+size+'px Arial, sans-serif'}
 function wrap(g,text,max){const out=[];let line='';for(const word of String(text).split(/\s+/)){const n=line?line+' '+word:word;if(line&&g.measureText(n).width>max){out.push(line);line=word}else line=n}if(line)out.push(line);return out}
 function jpeg(c){return c.toDataURL('image/jpeg',.97)}
-function tocImage(groups){
- const {c,g}=canvas();font(g,14,true);g.fillText('Inhaltsverzeichnis',LEFT,TOP+14);let y=TOP+44;
- for(const b of tocRows(groups)){const bold=b.level===1;if(bold&&b.n)y+=6;const title=bold?b.title.toUpperCase():b.title;const x=b.n?LEFT+36:LEFT;font(g,11.8,bold);g.fillText(b.n,LEFT,y);g.fillText(title,x,y);const start=x+g.measureText(title).width+2;const end=PW-RIGHT-g.measureText(String(b.page)).width-2;if(end>start){const dotWidth=g.measureText('.').width;g.fillText('.'.repeat(Math.floor((end-start)/dotWidth)),start,y)}g.textAlign='right';g.fillText(String(b.page),PW-RIGHT,y);g.textAlign='left';y+=17.25}
- if(y>PH-55)throw Error('Inhaltsverzeichnis zu lang');return jpeg(c)
-}
-function contentImage(blocks,index){
- const {c,g}=canvas();let y=TOP;
- for(const [i,b] of blocks.entries()){if(b.type==='h'){const size=b.level===1?14:b.level===2?13:12;const title=(b.n?b.n+'  ':'')+(b.level===1?b.title.toUpperCase():b.title);if(i)y+=8;font(g,size,true);for(const line of wrap(g,title,WIDTH)){y+=size+2;g.fillText(line,LEFT,y)}y+=5}else{font(g,12);for(const line of wrap(g,b.text,WIDTH)){y+=16.75;g.fillText(line,LEFT,y)}y+=5.25}}
- if(y>PH-50)throw Error('Projektmappenseite zu lang ('+Math.round(y)+')');font(g,11);g.textAlign='right';g.fillText('Seite '+(index+3),PW-RIGHT,PH-30);return jpeg(c)
-}
-function paginate(groups){const {g}=canvas(),out=[];for(const blocks of groups){let page=[],y=TOP;for(const b of blocks){let size=b.type==='h'?(b.level===1?14:b.level===2?13:12):12;font(g,size,b.type==='h');const str=b.type==='h'?(b.n?b.n+'  ':'')+(b.level===1?b.title.toUpperCase():b.title):b.text;const height=wrap(g,str,WIDTH).length*(b.type==='h'?size+2:16.75)+(b.type==='h'?13:5.25);const reserve=b.type==='h'?64:0;if(page.length&&y+height+reserve>PH-95){out.push(page);page=[];y=TOP}page.push(b);y+=height}if(page.length)out.push(page)}return out}
 const labels=['Kostenkalkulation (Preis je Stück)','Rohmaterialkosten (Halbzeug)','Sonstiges Material','Montagematerial','Lieferkosten','Materialkosten','Materialgemeinkosten','Summe Materialkosten','Lohnkosten Mitarbeiter (Lehrling im letzten Lehrjahr)','Maschinenkosten (Mischkalkulation Stundensatz)','Fertigungskosten','Fertigungsgemeinkosten','Herstellungskosten','Verwaltungs- und Betriebsgemeinkosten','Selbstkosten','Gewinn','Nettoverkaufspreis','Kundenskonto','Nettozielverkaufspreis','Umsatzsteuer','Bruttoverkaufspreis (Stückpreis)'];
 function calcImage(values,a){
  const {c,g}=canvas(),x=40,top=74,w=PW-80,ratio=[5.285,57,10,7,13,16],sum=ratio.reduce((a,b)=>a+b,0),widths=ratio.map(n=>n/sum*w),xs=[x];for(const k of widths)xs.push(xs[xs.length-1]+k);
  const totals=new Set([9,11,14,16,18,20,22,24]),bottom=new Set([8,10,13,24]),topLines=new Set([5,16,18,20,22,24]);let y=top;
  const cell=(text,j,bold=false,size=10.4)=>{font(g,size,bold);g.textAlign=j===0||j===3?'center':j>=2?'right':'left';const tx=j===0||j===3?(xs[j]+xs[j+1])/2:j>=2?xs[j+1]-3:xs[j]+3;g.fillStyle='#000';g.fillText(text,tx,y+13,Math.max(1,widths[j]-6));g.textAlign='left'};
- for(let row=4;row<=24;row++){const bold=row===4||totals.has(row),ht=19;for(let j=0;j<6;j++){const ref=String.fromCharCode(65+j)+row;if((row>=5&&row<=8&&j===5)||[10,12,13,15,17,19,21].includes(row)&&j===2||[12,13].includes(row)&&j===4){g.fillStyle='#ffff00';g.fillRect(xs[j],y,widths[j],ht)}}
+ for(let row=4;row<=24;row++){const bold=row===4||totals.has(row),ht=19;for(let j=0;j<6;j++){const ref=String.fromCharCode(65+j)+row;if((row===5&&j===2)||(row>=5&&row<=8&&j===5)||[10,12,13,15,17,19,21].includes(row)&&j===2||[12,13].includes(row)&&j===4){g.fillStyle='#ffff00';g.fillRect(xs[j],y,widths[j],ht)}}
   if(topLines.has(row)){g.strokeStyle='#000';g.lineWidth=.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.stroke()}
   if(row===4){font(g,10.5,true);g.fillStyle='#000';g.fillText(labels[0],x+3,y+13,widths[0]+widths[1]-6);cell('Menge',2,true);cell('Einheit',3,true,9.5);cell('Einzelpreis',4,true,9.5);cell('Gesamtpreis',5,true,9.5)}
-  else{cell(row===5?'':totals.has(row)?'=':'+',0,bold);cell(labels[row-4],1,bold);for(const j of [2,3,4,5]){const k=String.fromCharCode(65+j)+row,v=values[k];if(j===3&&[12,13].includes(row))cell('Std.',j);else if(v!==undefined)cell(j===2?([10,15,17,19,21,23].includes(row)?num(v*100)+' %':num(v)):money(v),j,bold)}}
+  else{cell(row===5?'':totals.has(row)?'=':'+',0,bold);cell(labels[row-4],1,bold);for(const j of [2,3,4,5]){const k=String.fromCharCode(65+j)+row,v=values[k];if(row===5&&j===3){cell("g",3);continue}if(row===13&&[2,4,5].includes(j))continue;if(j===3&&[12,13].includes(row))cell('Std.',j);else if(v!==undefined)cell(j===2?([10,15,17,19,21,23].includes(row)?num(v*100)+' %':num(v)):money(v),j,bold)}}
   y+=ht;if(bottom.has(row)){g.strokeStyle='#000';g.lineWidth=.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.stroke();if(row===24){g.beginPath();g.moveTo(x,y+2);g.lineTo(x+w,y+2);g.stroke()}}
  }
  y+=23;font(g,9.2);for(const n of calcNotes(a)){for(const l of wrap(g,n,w)){g.fillText(l,x,y);y+=13}y+=4}return jpeg(c)
@@ -119,6 +129,6 @@ function pdf(images){const objects=[],kids=images.map((_,i)=>(3+3*i)+' 0 R');obj
  let pieces=[U('%PDF-1.4\n')],off=pieces[0].length,offsets=[0];for(const [i,o] of objects.entries()){offsets.push(off);const p=concat([U((i+1)+' 0 obj\n'),o,U('\nendobj\n')]);pieces.push(p);off+=p.length}pieces.push(U('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+off+'\n%%EOF\n'));return concat(pieces)
 }
 function jpegDimensions(a){let i=2;while(i<a.length-9){if(a[i++]!==255)throw Error('JPEG');let m=a[i++];while(m===255)m=a[i++];if(m===0xd8||m===0xd9)continue;const n=a[i]*256+a[i+1];if([0xc0,0xc1,0xc2].includes(m))return [a[i+5]*256+a[i+6],a[i+3]*256+a[i+4]];if(n<2)break;i+=n}throw Error('JPEG-Größe')}
-async function build(kind,a){const p=await loadPack();if(kind==='project'){const groups=paginate(projectContent(a)),images=[p.cover,tocImage(groups),...groups.map(contentImage)];return {images,office:wordPackage(p.word,groups),pdf:pdf(images),name:'Projektmappe_Scherenhubtisch',ext:'docx',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}}const values=calcValues(a),images=[calcImage(values,a)];return {images,office:excelPackage(p.excel,values,a),pdf:pdf(images),name:'Kalkulation_Scherenhubtisch',ext:'xlsx',mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}}
+async function build(kind,a){if(kind==='project')return projectBuild(a);const p=await loadPack();const values=calcValues(a),images=[calcImage(values,a)];return {images,office:excelPackage(p.excel,values,a),pdf:pdf(images),name:'Kalkulation_Scherenhubtisch',ext:'xlsx',mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}}
 window.schoolTemplateDocs={build};
 })();

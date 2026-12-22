@@ -43,14 +43,14 @@ function loadCircuit(){
  })().finally(()=>{circuitLoading=null});return circuitLoading;
 }
 let schoolResult=null,schoolKey='',schoolPending=null,schoolSeq=0;
-function schoolData(){const list=costRows();return {s:summary(list),hours:workActualMinutes()/60,open:list.filter(x=>x.open).length}}
+function schoolData(){const list=costRows();return {s:summary(list),hours:workActualMinutes()/60,open:list.filter(x=>x.open).length,unpriced:[...new Set(list.filter(x=>x.open).map(x=>x.cat==='Rohmaterial'?'raw':['Montagematerial','Lieferkosten'].includes(x.cat)?'assembly':'other'))]}}
 function schoolButtons(ready){for(const id of ['work-project-word','work-calc-xlsx','work-docs-pdf','work-docs-print'])$(id).disabled=!ready}
 function requestSchool(){
  const kind=tab,a=schoolData(),key=kind+JSON.stringify(a);
  if(schoolKey===key&&schoolResult){schoolButtons(true);return Promise.resolve(schoolResult)}
  if(schoolKey===key&&schoolPending)return schoolPending;
  schoolKey=key;schoolResult=null;const seq=++schoolSeq;
- const status=$('school-doc-status');status.classList.remove('hidden');status.textContent='Originalvorlage wird mit dem aktuellen Projektstand ausgefüllt …';schoolButtons(false);$('work-doc-preview').replaceChildren();
+ const status=$('school-doc-status');status.classList.remove('hidden');status.textContent=kind==='project'?'Projektmappe wird mit Arbeitszeiten und Kosten aktualisiert …':'Kalkulation wird aktualisiert …';schoolButtons(false);$('work-doc-preview').replaceChildren();
  schoolPending=window.schoolTemplateDocs.build(kind,a).then(result=>{
   if(seq!==schoolSeq||tab!==kind)return null;
   schoolResult=result;$('work-doc-preview').replaceChildren(...result.images.map((src,i)=>{const img=node('img','school-page');img.alt=(kind==='project'?'Projektmappe':'Kalkulation')+' – Seite '+(i+1);img.src=src;return zoomable(img)}));status.classList.add('hidden');schoolButtons(true);return result
@@ -58,7 +58,7 @@ function requestSchool(){
 }
 const docs={
  brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 22.12.2026',hint:'Modellansicht, Maße und aktueller Fertigungsstand.'},
- project:{title:'Projektmappe',info:'Schulvorlage mit aktuellen Kosten und Arbeitszeiten',hint:'Offene Kosten sind gekennzeichnet. Die Seitenumbrüche können in Word leicht abweichen.'},
+ project:{title:'Projektmappe',info:'Arbeitsfassung · 12 Seiten · 22.12.2026',hint:'Arbeitszeit und Preise werden automatisch übernommen. Filamentverbrauch (g) und Maschinenstunden (h) bleiben auf Seite 9 zum Nachtragen frei.'},
  spec:{title:'Pflichtenheft',info:'5 Seiten · 22.12.2026',count:5,hint:'Anforderungen, CAD-Maße, Kräfte, Stromversorgung und Zeitplan.'},
  manual:{title:'Bedienungsanleitung',count:8,hint:'Entwurf für den Prototyp mit Sicherheitshinweisen und Prüfprotokoll auf Seite 8.'},
  circuit:{title:'Schaltplan',info:'3 Seiten · 14.12.2026 · Paul Wohlesser',hint:'Steuerstromkreis, Hauptstromkreis und Klemmenplan im Original.'},
