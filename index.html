@@ -233,6 +233,8 @@ const fixedControls=[{"n":"mxuteuk HB2-BS142 – Not-Aus mit Schlüssel (1NC)","
 function defaultMaterials(){return [
 newActuator(1,1),
 {id:2,n:'Preciva Gewindeeinsätze (anteiliger Verbrauch)',category:'Mechanik',qty:1,cents:0,status:'received',url:'https://www.amazon.de/dp/B0DX73WZYD',note:'350-teiliges Set vorhanden seit 07.12.2026; 26,99 € bisheriger Richtpreis für das ganze Set, nicht Projektkosten. Nur tatsächlich verwendete Einsätze anteilig erfassen, enthalten in Diverse Kleinteile – Pauschale; 0 € separat, keine Doppelverrechnung.'},
+{id:18,n:'Zylinderkopfschrauben M3 × 12 mm',category:'Mechanik',qty:30,cents:0,status:'open',url:'',note:'Aus der Firma mitnehmen. Kosten enthalten in Diverse Kleinteile – Pauschale.'},
+{id:19,n:'Zylinderkopfschrauben M2 × 4–7 mm',category:'Mechanik',qty:30,cents:0,status:'open',url:'',note:'Aus der Firma mitnehmen. 30 Stück insgesamt im Längenbereich 4–7 mm. Kosten enthalten in Diverse Kleinteile – Pauschale.'},
 ...fixedControls.map((t,i)=>({...t,id:i+3})).filter(t=>![3,14,16].includes(t.id))
 ].map(t=>({...t,templateId:t.id}))}
 function safeBomUrl(v){if(typeof v!=='string'||!v.trim())return '';try{const u=new URL(v);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';return u.href.slice(0,1000)}catch{return ''}}
@@ -242,9 +244,10 @@ function euro(cents){return (cents/100).toLocaleString('de-AT',{style:'currency'
 // Bei Änderungen der Standard-Stückliste oder Aufgaben PROJECT_DATA_REVISION erhöhen.
  // Vorlagen-IDs stabil halten; neue Aufgaben/Materialien bekommen neue IDs.
 // Neue Versionen mit tools/release.cjs eintragen. Das App-Update liest PORTAL_VERSION direkt aus dieser Datei.
-const PORTAL_VERSION='1.82';
+const PORTAL_VERSION='1.83';
 const PORTAL_RELEASES=[
-  [PORTAL_VERSION, "Niro-Welle mit Ø 4 mm und 142 mm Länge in Übersicht, Berechnungen und Projektmappe ergänzt. Befestigung an den Scherenarmen und separate Kugellager klargestellt."],
+  [PORTAL_VERSION, "Kleinteile und Projektmappe ergänzt. Aus der Firma mitnehmen – 30 Zylinderkopfschrauben M3 × 12 mm und 30 M2 × 4–7 mm."],
+  ["1.82", "Niro-Welle mit Ø 4 mm und 142 mm Länge in Übersicht, Berechnungen und Projektmappe ergänzt. Befestigung an den Scherenarmen und separate Kugellager klargestellt."],
   ["1.81", "Dokumentseiten lassen sich vergrößern. Der Schaltplan lädt direkt vom Portal. Pflichtenheft, Prüfhinweise, Kalkulation, Wochenvorschau und Arbeitszeiterfassung wurden korrigiert."],
   ["1.80", "Maßübersicht direkt über dem Handbediengerät platziert und die Goobay 11639 DC-Einbaubuchse als bestellt erfasst."],
   ["1.79", "Die Unterpunkte von „Projekttools“ öffnen sich gleich beim ersten Klick."],
@@ -352,7 +355,7 @@ function renderReleaseLog(home){
 document.querySelectorAll('#overview,#public-overview').forEach(renderReleaseLog);
 document.getElementById('portal-version').textContent=PORTAL_VERSION;
 document.getElementById('bom-version').textContent='V'+PORTAL_VERSION;
-const PROJECT_DATA_REVISION=152;
+const PROJECT_DATA_REVISION=153;
 const WORK_RESET_REVISION=146;
 function defaultTasks(){return base.map(([n,s,e,c],i)=>({id:i+1,templateId:i+1,n,s,e,c,status:i===5?'doing':'open',owner:''}))}
 function currentProjectDefaults(){return {revision:PROJECT_DATA_REVISION,materials:defaultMaterials(),tasks:defaultTasks()}}
@@ -567,6 +570,7 @@ function addPartNote(cell,t){
  if(!note)return;
  if(note.length<=68){cell.append(el('span','sub',note));return}
  const hints=[
+  [/^Zylinderkopfschrauben M[23] ×/i,'Aus der Firma mitnehmen'],
   [/jvnvlki/i,'12 V DC · 5 W · 0,5 A Blockierstrom'],
   [/filament/i,'Cobalt Blue Metallic · Mattgelb · Gelb · Schwarz'],
   [/mr105zz/i,'5 × 10 × 4 mm · Führungsrollen'],
@@ -786,4 +790,4 @@ list.addEventListener('keydown',e=>{
  else if(e.key==='Escape'){e.preventDefault();reset();input.focus()}
 });
 })();
-</script><script src="original-templates-v2.js?v=172"></script><script src="school-template-docs-v1.js?v=182"></script><script src="project-documents-current.js?v=182"></script><script src="engineering-tools-v1.js?v=182"></script><script src="team-config.js"></script><script src="worktime-v1.js?v=181"></script><script src="team-v117.js?v=158"></script><script src="simulation-v1.js?v=181"></script><script src="pwa-v1.js?v=181"></script></body></html>
+</script><script src="original-templates-v2.js?v=172"></script><script src="school-template-docs-v1.js?v=183"></script><script src="project-documents-current.js?v=182"></script><script src="engineering-tools-v1.js?v=182"></script><script src="team-config.js"></script><script src="worktime-v1.js?v=181"></script><script src="team-v117.js?v=158"></script><script src="simulation-v1.js?v=181"></script><script src="pwa-v1.js?v=181"></script></body></html>
