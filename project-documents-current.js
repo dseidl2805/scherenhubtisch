@@ -33,7 +33,7 @@ function loadCircuit(){
   try{
    const figures=await Promise.all(circuitNames.map(async(name,i)=>{
     const figure=node('figure','circuit-sheet'),img=node('img');
-    img.alt='Blatt '+(i+1)+' – '+name;img.src='dokumente/Schaltplan-'+(i+1)+'.png?v=181';
+    img.alt='Blatt '+(i+1)+' – '+name;img.src='dokumente/Schaltplan-'+(i+1)+'.png?v=182';
     await img.decode();figure.append(node('figcaption','no-print',img.alt),zoomable(img));return figure
    }));
    target.replaceChildren(...figures);circuitReady=true;status.classList.add('hidden');
@@ -57,7 +57,7 @@ function requestSchool(){
  }).catch(err=>{if(seq===schoolSeq&&tab===kind){schoolKey='';status.textContent='Originalvorlage konnte nicht ausgefüllt werden: '+err.message+'. Bitte Reiter erneut öffnen.';schoolButtons(false)}return null}).finally(()=>{if(seq===schoolSeq)schoolPending=null});return schoolPending
 }
 const docs={
- brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 21.12.2026',hint:'Modellansicht, Maße und aktueller Fertigungsstand.'},
+ brief:{title:'Projektübersicht',file:'Projektuebersicht',count:1,info:'Eine Seite · 22.12.2026',hint:'Modellansicht, Maße und aktueller Fertigungsstand.'},
  project:{title:'Projektmappe',info:'Schulvorlage mit aktuellen Kosten und Arbeitszeiten',hint:'Offene Kosten sind gekennzeichnet. Die Seitenumbrüche können in Word leicht abweichen.'},
  spec:{title:'Pflichtenheft',info:'5 Seiten · 22.12.2026',count:5,hint:'Anforderungen, CAD-Maße, Kräfte, Stromversorgung und Zeitplan.'},
  manual:{title:'Bedienungsanleitung',count:8,hint:'Entwurf für den Prototyp mit Sicherheitshinweisen und Prüfprotokoll auf Seite 8.'},
@@ -65,7 +65,7 @@ const docs={
  calc:{title:'Kalkulation',info:'Excel-Schulvorlage mit aktuellen Projektdaten',hint:'Preise und Arbeitszeiten stammen aus der Stückliste und dem Arbeitszeitkalender.'}
 };
 const preview=$('work-doc-preview'),statusLine=$('school-doc-status');
-function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=181'}
+function address(doc,suffix){return 'dokumente/'+(doc.file||doc.title)+'_Scherenhubtisch'+suffix+'?v=182'}
 function downloadStatic(doc,ext){
  const a=node('a');a.href=address(doc,'.'+ext);a.download=(doc.file||doc.title)+'_Scherenhubtisch.'+ext;
  document.body.append(a);a.click();a.remove();

@@ -73,7 +73,7 @@ function install(){
  <tr><td>Festgelegte Maße</td><td>Platten 230 × 180 mm; Scherenarme 200 × 20 mm; Gelenkachsabstand 180 mm.</td></tr>
  <tr><td>Festigkeitsnachweise</td><td>Nettoquerschnitt A = (20 − d) × t; Normalspannung σ = N/A; Biegung, Knicken, Lochleibung und Bolzenscherung prüfen.</td></tr>
  <tr><td>Führung</td><td>MR105ZZ 5 × 10 × 4 mm; 11-mm-Langloch; nominell 0,5 mm Spiel je Seite.</td></tr>
- <tr><td>Durchgehende Welle</td><td>Entwurf Ø 3,8 × 142 mm, Kraftangriff in der Mitte. Die Lagerbohrung hat Ø 5 mm. Lagersitz, Biegung, Werkstoff und Sicherung vor der Fertigung prüfen. Die Antriebskraft allein ergibt keine zulässige Wellenlast.</td></tr>
+ <tr><td>Durchgehende Welle</td><td>Niro (Edelstahl), Ø 4 mm, Länge 142 mm. Der Antrieb greift mittig an. Die Welle ist an den Scherenarmen befestigt. Die MR105ZZ sitzen auf der jeweils anderen Seite der Arme. Beide Wellenenden für die gedruckten Aufnahmen auf je 5 mm Länge leicht anfeilen. Biegung und Befestigung unter Last prüfen.</td></tr>
  <tr><td>Maßkontrolle</td><td>Bei senkrecht übereinanderliegenden Festgelenken ergeben 180 mm Armlänge zwischen den Achsen und 125 mm Gelenkhöhe rechnerisch 129,52 mm waagrecht. In Inventor wurden 128 mm ermittelt. Achsversatz und Messpunkte prüfen.</td></tr>
  </tbody></table></div><p class="small muted">Noch offen: endgültige Armdicke, Bohrungen, Druckmaterial, Schichtorientierung, zulässige Spannungen und tatsächliche Gelenkkräfte. Kein Festigkeitsnachweis allein aus den Abmessungen.</p></div>
  <div class="panel calc-section"><h3>3 · Elektrische Auslegung</h3><div class="scroll"><table class="bom-table calc-table"><tbody>
